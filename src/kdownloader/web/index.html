@@ -103,10 +103,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
   </div>
   <div class="hero">
     <h1>Download. Drop in. Edit.</h1>
-    <p class="sub">YouTube, Facebook and TikTok, ready for Premiere Pro.</p>
+    <p class="sub">YouTube, Instagram, Facebook and TikTok, ready for Premiere Pro.</p>
   </div>
   <form class="search" id="form">
-    <input id="url" placeholder="Paste a YouTube, Facebook or TikTok link" autocomplete="off" spellcheck="false" aria-label="Link">
+    <input id="url" placeholder="Paste a YouTube, Instagram, Facebook or TikTok link" autocomplete="off" spellcheck="false" aria-label="Link">
     <button class="btn primary big" id="go">Get</button>
   </form>
   <div class="saveto">
@@ -125,7 +125,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
     </div>
     <div class="list hide" id="entries"></div>
     <div class="bar">
-      <div class="seg" id="kind"><button data-kind="video">Video</button><button data-kind="audio">Audio</button></div>
+      <div class="seg" id="kind"><button data-kind="video">Video</button><button data-kind="audio">Audio</button><button data-kind="thumbnail">Thumbnail</button></div>
       <select id="quality" aria-label="Quality"></select>
       <button class="link hide" id="all">Select none</button>
       <span class="grow"></span>
@@ -192,7 +192,14 @@ function applyTheme(){
 }
 function setKind(k){
   kind = k; mark($('kind'), 'kind', k);
-  fill($('quality'), boot.presets[k], k === 'audio' ? settings.default_audio_quality : settings.default_video_quality);
+  if(k !== 'thumbnail') fill($('quality'), boot.presets[k], k === 'audio' ? settings.default_audio_quality : settings.default_video_quality);
+  options();
+}
+const onlyPhotos = () => !!found && found.entries.every(e => e.media === 'photo');
+function options(){
+  $('kind').classList.toggle('hide', onlyPhotos());
+  $('quality').classList.toggle('hide', onlyPhotos() || kind === 'thumbnail');
+  count();
 }
 function showSettings(){
   applyTheme(); mark($('theme'), 'themeV', settings.theme);
@@ -219,29 +226,34 @@ async function lookup(whole){
     const list = r.kind === 'playlist';
     $('thumb').src = r.thumbnail || ''; $('thumb').classList.toggle('hide', !r.thumbnail);
     $('rtitle').textContent = r.title;
-    $('rmeta').textContent = [list ? r.entries.length + ' videos' : '', r.duration, r.uploader].filter(Boolean).join('  ·  ');
+    const photos = r.entries.filter(e => e.media === 'photo').length;
+    const what = !photos ? ' videos' : photos === r.entries.length ? ' photos' : ' photos and videos';
+    $('rmeta').textContent = [list ? r.entries.length + what : '', r.duration, r.uploader].filter(Boolean).join('  ·  ');
     $('whole').classList.toggle('hide', !r.has_list);
     $('entries').classList.toggle('hide', !list); $('all').classList.toggle('hide', !list);
     $('entries').replaceChildren(...(list ? r.entries : []).map(e => {
       const row = el('label', 'pick'), box = el('input'); box.type = 'checkbox'; box.checked = true;
-      row.append(box, el('span', 'grow ell', e.title), el('span', 'muted', e.duration));
+      row.append(box, el('span', 'grow ell', e.title), el('span', 'muted', e.media === 'photo' ? 'Photo' : e.duration));
       return row;
     }));
     if(list && r.unavailable) say(r.unavailable + ' private or deleted videos were left out.');
-    $('result').classList.remove('hide'); count();
+    else if(photos && photos < r.entries.length) say('Photos are always saved as photos.');
+    $('result').classList.remove('hide');
+    setKind(kind === 'thumbnail' ? settings.default_kind : kind);
   } finally { $('go').disabled = false; $('go').textContent = 'Get'; }
 }
 const boxes = () => [...$('entries').querySelectorAll('input')];
 function count(){
   if(!found) return;
-  if(found.kind !== 'playlist'){ $('start').textContent = 'Download'; $('start').disabled = false; return; }
+  const noun = onlyPhotos() ? 'photo' : kind === 'thumbnail' ? 'thumbnail' : '';
+  if(found.kind !== 'playlist'){ $('start').textContent = noun ? 'Download ' + noun : 'Download'; $('start').disabled = false; return; }
   const n = boxes().filter(b => b.checked).length;
-  $('start').textContent = 'Download ' + n; $('start').disabled = !n;
+  $('start').textContent = 'Download ' + n + (noun ? ' ' + noun + (n === 1 ? '' : 's') : ''); $('start').disabled = !n;
   $('all').textContent = n === boxes().length ? 'Select none' : 'Select all';
 }
 async function start(){
   const picks = found.kind === 'playlist' ? boxes().map((b, i) => b.checked ? i : -1).filter(i => i >= 0) : [0];
-  const r = await api().download(found.token, picks, $('quality').value);
+  const r = await api().download(found.token, picks, kind === 'thumbnail' ? 'thumbnail' : $('quality').value);
   if(r.error) return say(r.error, true);
   say(r.added ? '' : 'Already in the queue.');
   if(r.added){ $('result').classList.add('hide'); $('url').value = ''; found = null; }

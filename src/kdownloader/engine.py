@@ -20,7 +20,6 @@ import os
 import re
 import threading
 import time
-import urllib.request
 import uuid
 from collections import deque
 from dataclasses import dataclass
@@ -66,6 +65,8 @@ class EntryInfo:
     duration: Optional[float] = None
     thumbnail_url: Optional[str] = None
     uploader: Optional[str] = None
+    media: str = "video"              # "video" | "photo"
+    index: int = 0                    # position in a multi-item post (1-based), 0 if single
 
 
 @dataclass
@@ -89,6 +90,7 @@ class DownloadItem:
     batch_id: str = ""
     duration: Optional[float] = None
     thumbnail_url: Optional[str] = None
+    index: int = 0
     id: str = dataclasses.field(default_factory=lambda: uuid.uuid4().hex)
     status: str = Status.QUEUED
     progress: float = 0.0
@@ -114,7 +116,7 @@ class DownloadItem:
 def new_item(entry: EntryInfo, preset_id: str, dest_dir: str, source: str, batch_id: str = "") -> DownloadItem:
     return DownloadItem(video_id=entry.video_id, title=entry.title, url=entry.url, preset_id=preset_id,
                         dest_dir=dest_dir, source=source, batch_id=batch_id, duration=entry.duration,
-                        thumbnail_url=entry.thumbnail_url)
+                        thumbnail_url=entry.thumbnail_url, index=entry.index)
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +129,23 @@ _FB_PREFIX = r"^[\d.,]+[KMB]? (?:views|reactions)(?: · [\d.,]+[KMB]? (?:views|r
 
 def clean_title(title: Optional[str]) -> str:
     return re.sub(_FB_PREFIX, "", (title or "").strip())
+
+
+_CLEAN_TITLE = {"key": "MetadataParser", "when": "pre_process",
+                "actions": [(MetadataParserPP.Actions.REPLACE, "title", _FB_PREFIX, "")]}
+
+
+def _as_picture(path: str) -> str:
+    """Premiere can't import WebP and similar, so turn anything unusual into JPG."""
+    stem, ext = os.path.splitext(path)
+    if ext.lower() in (".jpg", ".jpeg", ".png"):
+        return path
+    from PIL import Image
+    target = stem + ".jpg"
+    with Image.open(path) as image:
+        image.convert("RGB").save(target, "JPEG", quality=95)
+    os.remove(path)
+    return target
 
 
 _UNAVAILABLE_TITLES = {"[private video]", "[deleted video]", "[unavailable video]"}
@@ -217,14 +236,49 @@ def fetch_video(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> EntryInfo
                      uploader=info.get("uploader") or info.get("channel"))
 
 
+def fetch_post(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> PlaylistInfo:
+    """Read an Instagram post: one or several photos and videos."""
+    try:
+        # Photos have no video formats, which must not count as an error.
+        with ydl_factory(_fetch_opts(ignore_no_formats_error=True)) as ydl:
+            info = ydl.extract_info(url, download=False)
+    except Exception as exc:
+        raise FetchError(classify_error(exc)) from exc
+    if not info:
+        raise FetchError(FriendlyError("empty", "Nothing could be read from that link."))
+    several = info.get("entries") is not None
+    items = list(info["entries"]) if several else [info]
+    link = info.get("webpage_url") or url
+    author = info.get("channel") or info.get("uploader") or "Instagram"
+    entries: List[EntryInfo] = []
+    for number, item in enumerate(items, start=1):
+        if not item:
+            continue
+        video = bool(item.get("formats") or item.get("url"))
+        thumb = _pick_thumbnail(item)
+        if not video and not thumb:
+            continue
+        label = "Video" if video else "Photo"
+        title = f"{label} {number} by {author}" if several else f"{label} by {author}"
+        entries.append(EntryInfo(video_id=str(item.get("id") or ""), title=title, url=link,
+                                 duration=item.get("duration") if video else None, thumbnail_url=thumb,
+                                 uploader=author, media="video" if video else "photo",
+                                 index=number if several else 0))
+    if not entries:
+        raise FetchError(FriendlyError("empty", "No photos or videos were found in that post."))
+    return PlaylistInfo(url=link, title=f"Post by {author}" if several else entries[0].title, uploader=author,
+                        thumbnail_url=entries[0].thumbnail_url, entries=entries)
+
+
 def fetch_thumbnail(url: Optional[str], timeout: float = 8.0, limit: int = 3_000_000) -> Optional[bytes]:
     """Download a small preview image. Returns None on any problem."""
     if not url or not str(url).startswith("https://"):
         return None
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "K-Downloader"})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # nosec - https only
-            data = resp.read(limit + 1)
+        # yt-dlp's networking brings its own certificates, unlike a packaged urllib.
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "socket_timeout": timeout}) as ydl:
+            with ydl.urlopen(url) as resp:
+                data = resp.read(limit + 1)
         return data if 0 < len(data) <= limit else None
     except Exception:
         return None
@@ -496,7 +550,12 @@ class DownloadManager:
             return
         preset = formats.get_preset(item.preset_id)
         kind = preset.kind
-        found = system.find_all_existing(item.dest_dir, item.video_id, kind)
+        if kind == formats.IMAGE:
+            saved = system.find_image(item.dest_dir, item.video_id, preset.id == "thumbnail")
+            if saved:
+                self._finish_locked(item, Status.SKIPPED, filepath=saved)
+                return
+        found = [] if kind == formats.IMAGE else system.find_all_existing(item.dest_dir, item.video_id, kind)
         if kind == formats.AUDIO and preset.codec:
             found = [p for p in found if p.lower().endswith("." + preset.codec)]
         if found:
@@ -505,8 +564,11 @@ class DownloadManager:
         attempt = 0
         while True:
             try:
-                path = self._download_once(item)
-                if formats.get_preset(item.preset_id).kind == formats.VIDEO:
+                if kind == formats.IMAGE:
+                    path = self._download_image(item)
+                else:
+                    path = self._download_once(item)
+                if kind == formats.VIDEO:
                     path = self._make_compatible(item, path, replace=True)
                 self._finish_locked(item, Status.COMPLETED, filepath=path)
                 return
@@ -591,6 +653,38 @@ class DownloadManager:
             return
         self._finish_locked(item, Status.COMPLETED, filepath=path)
 
+    def _download_image(self, item: DownloadItem) -> str:
+        """Save a photo, or a video's cover picture, as JPG or PNG."""
+        if item.preset_id == "thumbnail":
+            name = "%(title).180B [%(id)s] thumbnail.%(ext)s"
+        else:
+            name = "Photo by %(channel,uploader|Instagram).80B [%(id)s].%(ext)s"
+        opts = {
+            "outtmpl": os.path.join(item.dest_dir, name),
+            "skip_download": True, "writethumbnail": True, "ignore_no_formats_error": True,
+            "overwrites": False, "windowsfilenames": True, "socket_timeout": 20, "ignoreerrors": False,
+            "quiet": True, "no_warnings": True, "noprogress": True, "logger": _QuietLogger(),
+            "postprocessors": [dict(_CLEAN_TITLE)],
+            **self._pick_options(item),
+        }
+        with self._ydl_factory(opts) as ydl:
+            info = ydl.extract_info(item.url, download=True) or {}
+        if self._item_cancel.is_set():
+            raise Cancelled("Stopped by user")
+        for entry in [info] + list(info.get("entries") or []):
+            for thumb in reversed((entry or {}).get("thumbnails") or []):
+                path = thumb.get("filepath")
+                if path and os.path.isfile(path):
+                    return _as_picture(path)
+        raise RuntimeError("The picture couldn't be downloaded.")
+
+    @staticmethod
+    def _pick_options(item: DownloadItem) -> dict:
+        """Choose one item of a multi-item post; otherwise never expand lists."""
+        if item.index:
+            return {"noplaylist": False, "playlist_items": str(item.index)}
+        return {"noplaylist": True}
+
     def _download_once(self, item: DownloadItem) -> str:
         preset = formats.get_preset(item.preset_id)
         state = {"stream": 0, "streams": 1, "last_emit": 0.0}
@@ -631,15 +725,13 @@ class DownloadManager:
             tag = f" {preset.codec.upper()}"
         opts = {
             "outtmpl": os.path.join(item.dest_dir, f"%(title).180B [%(id)s]{tag}.%(ext)s"),
-            "noplaylist": True, "continuedl": True, "overwrites": False, "windowsfilenames": True,
+            **self._pick_options(item), "continuedl": True, "overwrites": False, "windowsfilenames": True,
             "retries": 5, "fragment_retries": 5, "socket_timeout": 20, "ignoreerrors": False,
             "quiet": True, "no_warnings": True, "noprogress": True, "logger": _QuietLogger(),
             "progress_hooks": [hook], "postprocessor_hooks": [pp_hook],
         }
-        clean = {"key": "MetadataParser", "when": "pre_process",
-                 "actions": [(MetadataParserPP.Actions.REPLACE, "title", _FB_PREFIX, "")]}
         opts.update(formats.build_options(preset, self.ffmpeg_path))
-        opts["postprocessors"] = [clean] + opts.get("postprocessors", [])
+        opts["postprocessors"] = [dict(_CLEAN_TITLE)] + opts.get("postprocessors", [])
         with self._ydl_factory(opts) as ydl:
             info = ydl.extract_info(item.url, download=True)
             path = self._resolve_path(info, item)
@@ -649,8 +741,10 @@ class DownloadManager:
 
     @staticmethod
     def _resolve_path(info: Optional[dict], item: DownloadItem) -> str:
-        for entry in (info or {}).get("requested_downloads") or []:
-            fp = entry.get("filepath")
-            if fp and os.path.isfile(fp):
-                return fp
+        info = info or {}
+        for part in [info] + list(info.get("entries") or []):
+            for entry in (part or {}).get("requested_downloads") or []:
+                fp = entry.get("filepath")
+                if fp and os.path.isfile(fp):
+                    return fp
         return system.find_existing(item.dest_dir, item.video_id) or ""

@@ -7,6 +7,7 @@ from typing import Dict, List, Optional
 
 VIDEO = "video"
 AUDIO = "audio"
+IMAGE = "image"
 
 
 @dataclass(frozen=True)
@@ -36,7 +37,13 @@ AUDIO_PRESETS = (
     FormatPreset("best_audio", "Best available audio", AUDIO, codec="m4a"),
 )
 
-ALL_PRESETS: Dict[str, FormatPreset] = {p.id: p for p in VIDEO_PRESETS + AUDIO_PRESETS}
+# Pictures: an Instagram photo, or the cover image of a video.
+IMAGE_PRESETS = (
+    FormatPreset("photo", "Photo", IMAGE),
+    FormatPreset("thumbnail", "Thumbnail", IMAGE),
+)
+
+ALL_PRESETS: Dict[str, FormatPreset] = {p.id: p for p in VIDEO_PRESETS + AUDIO_PRESETS + IMAGE_PRESETS}
 
 DEFAULT_VIDEO_PRESET = "mp4_1080"
 DEFAULT_AUDIO_PRESET = "mp3_192"

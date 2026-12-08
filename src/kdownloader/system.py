@@ -107,6 +107,26 @@ def find_all_existing(folder: str | Path, video_id: str, kind: Optional[str] = N
     return sorted(found)
 
 
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def find_image(folder: str | Path, video_id: str, thumbnail: bool) -> Optional[str]:
+    """A saved photo, or saved thumbnail, for *video_id*."""
+    if not video_id:
+        return None
+    marker = f"[{video_id}]"
+    try:
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                path = Path(entry.name)
+                if (marker in entry.name and path.suffix.lower() in IMAGE_EXTENSIONS and entry.is_file()
+                        and path.stem.endswith(" thumbnail") == thumbnail):
+                    return entry.path
+    except OSError:
+        return None
+    return None
+
+
 def find_existing(folder: str | Path, video_id: str, kind: Optional[str] = None) -> Optional[str]:
     found = find_all_existing(folder, video_id, kind)
     return found[0] if found else None

@@ -11,6 +11,9 @@ YOUTUBE_HOSTS = {
 }
 
 
+INSTAGRAM_HOSTS = {"instagram.com", "www.instagram.com", "m.instagram.com"}
+
+
 class UrlCheck(NamedTuple):
     ok: bool
     url: str
@@ -19,7 +22,7 @@ class UrlCheck(NamedTuple):
 
 def _normalize(raw: str) -> str:
     url = (raw or "").strip()
-    if url and "://" not in url and (url.startswith("www.") or url.split("/")[0] in YOUTUBE_HOSTS):
+    if url and "://" not in url and (url.startswith("www.") or url.split("/")[0] in YOUTUBE_HOSTS | INSTAGRAM_HOSTS):
         url = "https://" + url
     return url
 
@@ -36,11 +39,26 @@ def _parse(raw: str):
     return parsed, UrlCheck(True, url)
 
 
+def is_instagram(url: str) -> bool:
+    return (urlparse(url).hostname or "").lower() in INSTAGRAM_HOSTS
+
+
+def _check_instagram(parsed, result: UrlCheck) -> UrlCheck:
+    parts = [p for p in parsed.path.split("/") if p]
+    if parts[:1] == ["stories"]:
+        return UrlCheck(False, result.url, "Instagram stories need a login, which K Downloader doesn't use.")
+    if parts[:1] == ["share"] or any(p in ("p", "reel", "reels", "tv") for p in parts[:-1]):
+        return result
+    return UrlCheck(False, result.url, "Paste the link to one Instagram post or reel, not a profile.")
+
+
 def check_playlist_url(raw: str) -> UrlCheck:
     parsed, result = _parse(raw)
     if parsed is None:
         return result
     host = (parsed.hostname or "").lower()
+    if host in INSTAGRAM_HOSTS:
+        return UrlCheck(False, result.url, "Instagram has no playlists.")
     if host in YOUTUBE_HOSTS:
         playlist_id = (parse_qs(parsed.query).get("list") or [""])[0]
         if not playlist_id:
@@ -58,6 +76,8 @@ def check_video_url(raw: str) -> UrlCheck:
     if parsed is None:
         return result
     host = (parsed.hostname or "").lower()
+    if host in INSTAGRAM_HOSTS:
+        return _check_instagram(parsed, result)
     if host in YOUTUBE_HOSTS:
         path = parsed.path.strip("/")
         query = parse_qs(parsed.query)

@@ -30,6 +30,11 @@ def clean_text(text: str) -> str:
 _RULES = (
     ("cancelled", False, ("stopped by user", "download cancelled"),
      "Stopped."),
+    ("instagram", False, ("instagram sent an empty media response", "instagram api is not granting",
+                          "redirected to the login page", "only available for registered users",
+                          "restricted video"),
+     "Instagram won't share this post without a login. Private and restricted posts can't be "
+     "downloaded. If the post is public, wait a few minutes and try again."),
     ("private", False, ("private video", "private playlist", "this playlist is private",
                         "playlist does not exist", "playlist is private"),
      "This video or playlist is private. K Downloader can't access private content."),

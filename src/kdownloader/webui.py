@@ -6,6 +6,7 @@ for progress, so no worker thread ever touches the window.
 
 from __future__ import annotations
 
+import base64
 import dataclasses
 import logging
 import os
@@ -20,7 +21,7 @@ from . import formats, installer, paths, system, updates, urls
 from .config import SettingsStore, sanitize
 from .constants import APP_NAME, FACEBOOK_URL, MIN_FREE_BYTES, RELEASES_URL, __version__
 from .engine import (DownloadItem, DownloadManager, FetchError, Status, fetch_playlist,
-                     fetch_video, new_item, summarize)
+                     fetch_post, fetch_thumbnail, fetch_video, new_item, summarize)
 from .history import HistoryStore
 from .utils import format_bytes, format_duration, format_eta, format_speed, format_when
 
@@ -108,6 +109,11 @@ class Api:
         video, playlist = urls.check_video_url(text), urls.check_playlist_url(text)
         has_list = playlist.ok and "list=" in playlist.url
         try:
+            if video.ok and urls.is_instagram(video.url):
+                post = fetch_post(video.url)
+                kind = "playlist" if len(post.entries) > 1 else "video"
+                return self._remember(kind, post.title, post.uploader, post.thumbnail_url, post.entries,
+                                      site="instagram")
             if video.ok and not (whole_playlist and has_list):
                 entry = fetch_video(video.url)
                 return self._remember("video", entry.title, entry.uploader, entry.thumbnail_url, [entry],
@@ -127,10 +133,16 @@ class Api:
         token = uuid.uuid4().hex
         self._found = {token: (kind, list(entries))}
         total = sum(e.duration or 0 for e in entries)
+        if extra.get("site") == "instagram":    # Instagram blocks hot-linked previews
+            data = fetch_thumbnail(thumbnail)
+            preview = "data:image/jpeg;base64," + base64.b64encode(data).decode() if data else ""
+        else:
+            preview = thumbnail if str(thumbnail).startswith("https://") else ""
         return {"token": token, "kind": kind, "title": title, "uploader": uploader or "",
-                "thumbnail": thumbnail if str(thumbnail).startswith("https://") else "",
+                "thumbnail": preview,
                 "duration": format_duration(total) if total else "",
-                "entries": [{"title": e.title, "duration": format_duration(e.duration) if e.duration else ""}
+                "entries": [{"title": e.title, "media": e.media,
+                             "duration": format_duration(e.duration) if e.duration else ""}
                             for e in entries], **extra}
 
     def download(self, token: str, indexes: list, preset_id: str) -> dict:
@@ -142,7 +154,8 @@ class Api:
         if not ok:
             return {"error": message}
         source = "playlist" if kind == "playlist" else "single"
-        items = [new_item(entries[i], preset_id, folder, source) for i in indexes if 0 <= i < len(entries)]
+        items = [new_item(entries[i], "photo" if entries[i].media == "photo" else preset_id, folder, source)
+                 for i in indexes if 0 <= i < len(entries)]
         accepted, duplicates = self._manager.enqueue(items)
         return {"added": len(accepted), "duplicates": duplicates}
 
