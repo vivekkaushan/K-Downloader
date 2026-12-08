@@ -109,11 +109,11 @@ class Api:
         video, playlist = urls.check_video_url(text), urls.check_playlist_url(text)
         has_list = playlist.ok and "list=" in playlist.url
         try:
-            if video.ok and urls.is_instagram(video.url):
+            if video.ok and (urls.is_instagram(video.url) or urls.is_pinterest(video.url)):
                 post = fetch_post(video.url)
                 kind = "playlist" if len(post.entries) > 1 else "video"
                 return self._remember(kind, post.title, post.uploader, post.thumbnail_url, post.entries,
-                                      site="instagram")
+                                      site="instagram" if urls.is_instagram(video.url) else "pinterest")
             if video.ok and not (whole_playlist and has_list):
                 entry = fetch_video(video.url)
                 return self._remember("video", entry.title, entry.uploader, entry.thumbnail_url, [entry],

@@ -107,7 +107,7 @@ def find_all_existing(folder: str | Path, video_id: str, kind: Optional[str] = N
     return sorted(found)
 
 
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 
 def find_image(folder: str | Path, video_id: str, thumbnail: bool) -> Optional[str]:

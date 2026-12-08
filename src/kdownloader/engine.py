@@ -29,7 +29,7 @@ import yt_dlp
 from yt_dlp.postprocessor.metadataparser import MetadataParserPP
 from yt_dlp.utils import DownloadCancelled
 
-from . import formats, premiere, system
+from . import formats, premiere, system, urls
 from .constants import MIN_FREE_BYTES
 from .errors import FriendlyError, classify_error
 
@@ -127,18 +127,26 @@ def new_item(entry: EntryInfo, preset_id: str, dest_dir: str, source: str, batch
 _FB_PREFIX = r"^[\d.,]+[KMB]? (?:views|reactions)(?: · [\d.,]+[KMB]? (?:views|reactions))? \| "
 
 
+# What yt-dlp calls a pin without a title, photos included.
+_UNTITLED_PIN = r"^Pinterest video #\d+$"
+
+
 def clean_title(title: Optional[str]) -> str:
-    return re.sub(_FB_PREFIX, "", (title or "").strip())
+    return re.sub(_UNTITLED_PIN, "", re.sub(_FB_PREFIX, "", (title or "").strip()))
 
 
 _CLEAN_TITLE = {"key": "MetadataParser", "when": "pre_process",
-                "actions": [(MetadataParserPP.Actions.REPLACE, "title", _FB_PREFIX, "")]}
+                "actions": [(MetadataParserPP.Actions.REPLACE, "title", _FB_PREFIX, ""),
+                            (MetadataParserPP.Actions.REPLACE, "title", _UNTITLED_PIN, "Pinterest")]}
 
 
 def _as_picture(path: str) -> str:
-    """Premiere can't import WebP and similar, so turn anything unusual into JPG."""
+    """Premiere can't import WebP and similar, so turn anything unusual into JPG.
+
+    GIF is left alone: Premiere reads it and converting would lose the animation.
+    """
     stem, ext = os.path.splitext(path)
-    if ext.lower() in (".jpg", ".jpeg", ".png"):
+    if ext.lower() in (".jpg", ".jpeg", ".png", ".gif"):
         return path
     from PIL import Image
     target = stem + ".jpg"
@@ -237,7 +245,7 @@ def fetch_video(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> EntryInfo
 
 
 def fetch_post(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> PlaylistInfo:
-    """Read an Instagram post: one or several photos and videos."""
+    """Read an Instagram post or a Pinterest pin: photos and videos."""
     try:
         # Photos have no video formats, which must not count as an error.
         with ydl_factory(_fetch_opts(ignore_no_formats_error=True)) as ydl:
@@ -249,7 +257,8 @@ def fetch_post(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> PlaylistIn
     several = info.get("entries") is not None
     items = list(info["entries"]) if several else [info]
     link = info.get("webpage_url") or url
-    author = info.get("channel") or info.get("uploader") or "Instagram"
+    pinterest = urls.is_pinterest(url)
+    author = info.get("channel") or info.get("uploader") or ("Pinterest" if pinterest else "Instagram")
     entries: List[EntryInfo] = []
     for number, item in enumerate(items, start=1):
         if not item:
@@ -260,6 +269,8 @@ def fetch_post(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> PlaylistIn
             continue
         label = "Video" if video else "Photo"
         title = f"{label} {number} by {author}" if several else f"{label} by {author}"
+        if pinterest:       # pins usually have a real title
+            title = clean_title(item.get("title")) or title
         entries.append(EntryInfo(video_id=str(item.get("id") or ""), title=title, url=link,
                                  duration=item.get("duration") if video else None, thumbnail_url=thumb,
                                  uploader=author, media="video" if video else "photo",
@@ -657,8 +668,10 @@ class DownloadManager:
         """Save a photo, or a video's cover picture, as JPG or PNG."""
         if item.preset_id == "thumbnail":
             name = "%(title).180B [%(id)s] thumbnail.%(ext)s"
-        else:
+        elif urls.is_instagram(item.url):
             name = "Photo by %(channel,uploader|Instagram).80B [%(id)s].%(ext)s"
+        else:
+            name = "%(title,uploader|Photo).150B [%(id)s].%(ext)s"
         opts = {
             "outtmpl": os.path.join(item.dest_dir, name),
             "skip_download": True, "writethumbnail": True, "ignore_no_formats_error": True,

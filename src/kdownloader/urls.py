@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import NamedTuple
 from urllib.parse import parse_qs, urlparse
 
@@ -22,7 +23,7 @@ class UrlCheck(NamedTuple):
 
 def _normalize(raw: str) -> str:
     url = (raw or "").strip()
-    if url and "://" not in url and (url.startswith("www.") or url.split("/")[0] in YOUTUBE_HOSTS | INSTAGRAM_HOSTS):
+    if url and "://" not in url and (url.startswith("www.") or url.split("/")[0] in YOUTUBE_HOSTS | INSTAGRAM_HOSTS | {"pin.it", "pinterest.com"}):
         url = "https://" + url
     return url
 
@@ -43,6 +44,26 @@ def is_instagram(url: str) -> bool:
     return (urlparse(url).hostname or "").lower() in INSTAGRAM_HOSTS
 
 
+_PINTEREST_HOST = re.compile(r"^(?:[\w-]+\.)*pinterest\.(?:com?\.[a-z]{2}|com|info|[a-z]{2})$")
+
+
+def is_pinterest(url: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    return host == "pin.it" or bool(_PINTEREST_HOST.match(host))
+
+
+def _check_pinterest(parsed, result: UrlCheck) -> UrlCheck:
+    parts = [p for p in parsed.path.split("/") if p]
+    short = (parsed.hostname or "").lower() == "pin.it" and parts
+    if short:
+        return result
+    if len(parts) > 1 and parts[0] == "pin":
+        if re.search(r"(?:^|--)\d+$", parts[1]):
+            return result
+        return UrlCheck(False, result.url, "That pin address can't be read. In Pinterest use Share, then Copy link.")
+    return UrlCheck(False, result.url, "Paste the link to one pin, not a board or profile.")
+
+
 def _check_instagram(parsed, result: UrlCheck) -> UrlCheck:
     parts = [p for p in parsed.path.split("/") if p]
     if parts[:1] == ["stories"]:
@@ -59,6 +80,8 @@ def check_playlist_url(raw: str) -> UrlCheck:
     host = (parsed.hostname or "").lower()
     if host in INSTAGRAM_HOSTS:
         return UrlCheck(False, result.url, "Instagram has no playlists.")
+    if is_pinterest(result.url):
+        return UrlCheck(False, result.url, "Pinterest boards aren't supported.")
     if host in YOUTUBE_HOSTS:
         playlist_id = (parse_qs(parsed.query).get("list") or [""])[0]
         if not playlist_id:
@@ -78,6 +101,8 @@ def check_video_url(raw: str) -> UrlCheck:
     host = (parsed.hostname or "").lower()
     if host in INSTAGRAM_HOSTS:
         return _check_instagram(parsed, result)
+    if is_pinterest(result.url):
+        return _check_pinterest(parsed, result)
     if host in YOUTUBE_HOSTS:
         path = parsed.path.strip("/")
         query = parse_qs(parsed.query)

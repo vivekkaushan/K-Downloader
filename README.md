@@ -1,6 +1,6 @@
 # K Downloader
 
-Download YouTube, Instagram, Facebook and TikTok videos that open straight in Adobe Premiere Pro. By **KAUSHAN**.
+Download YouTube, Instagram, Pinterest, Facebook and TikTok videos that open straight in Adobe Premiere Pro. By **KAUSHAN**.
 
 **[Follow KAUSHAN on Facebook](https://www.facebook.com/KaushanOfficial)**
 
@@ -26,6 +26,7 @@ The app isn't code-signed (that needs paid developer accounts), so your system w
 - 720p, 1080p, 2K and 4K, saved as H.264 + AAC MP4 for editing
 - MP3, WAV and M4A audio
 - Instagram photos, reels and multi-photo posts (public posts only)
+- Pinterest video, photo and GIF pins
 - Save any video's thumbnail as a picture
 - Playlists, download queue and history
 - Choose any save folder (Downloads by default)
