@@ -145,7 +145,7 @@ jobs:
           - runner: macos-15-intel
             label: Intel
             machine: x86_64
-          - runner: macos-15
+          - runner: macos-26
             label: Apple-Silicon
             machine: arm64
     steps:
