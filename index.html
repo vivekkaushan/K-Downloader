@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K Downloader — Download. Drop in. Edit.</title>
+<meta name="description" content="Free YouTube, Facebook and TikTok downloader for Windows and Mac. Videos open straight in Adobe Premiere Pro.">
+<meta property="og:title" content="K Downloader">
+<meta property="og:description" content="Download. Drop in. Edit. Free for Windows and Mac.">
+<meta property="og:image" content="https://vivekkaushan.github.io/K-Downloader/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{--bg:#fff;--alt:#f5f5f7;--card:#fff;--text:#1d1d1f;--muted:#6e6e73;--line:rgba(0,0,0,.1);--blue:#0071e3;--link:#0066cc;--nav:rgba(255,255,255,.75)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--alt:#101012;--card:#1c1c1e;--text:#f5f5f7;--muted:#98989d;--line:rgba(255,255,255,.12);--blue:#0a84ff;--link:#2997ff;--nav:rgba(0,0,0,.72)}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font:17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-decoration:none}
+nav{position:sticky;top:0;z-index:5;background:var(--nav);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+nav div{max-width:1000px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:20px;font-size:14px}
+nav b{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:600;font-size:15px;white-space:nowrap}
+nav b img{width:28px;height:28px}
+nav a.plain{color:var(--muted)}
+.pill{display:inline-block;border-radius:980px;padding:6px 14px;background:#1877f2;color:#fff;font-weight:500;white-space:nowrap}
+section{padding:80px 20px;text-align:center}
+.alt{background:var(--alt)}
+.wrap{max-width:1000px;margin:0 auto}
+.hero{padding-top:56px}
+.hero>.wrap>img.icon{width:132px;height:132px}
+h1{font-size:clamp(40px,8vw,76px);line-height:1.05;letter-spacing:-.025em;font-weight:700;margin-top:8px}
+h2{font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.02em;font-weight:700}
+h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:clamp(18px,2.6vw,23px);max-width:620px;margin:16px auto 0}
+.btn{display:inline-block;border-radius:980px;padding:13px 28px;background:var(--blue);color:#fff;font-weight:500}
+.btn:hover{filter:brightness(1.08)}
+.cta{margin-top:32px}
+.small{font-size:14px;color:var(--muted);margin-top:12px}
+.shot{display:block;width:100%;max-width:880px;height:auto;margin:48px auto 0;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.28)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:44px;text-align:left}
+.card{background:var(--card);border-radius:20px;padding:28px;border:1px solid var(--line)}
+.card p{color:var(--muted);font-size:15px;margin-top:8px}
+.get .card{text-align:center;display:flex;flex-direction:column;align-items:center}
+.get .card p{margin-bottom:20px}
+.get .card .btn{margin-top:auto}
+.card.you{border:2px solid var(--blue)}
+ol{margin:12px 0 0 20px;color:var(--muted);font-size:15px}
+li{margin-top:6px} li b{color:var(--text);font-weight:600}
+footer{padding:32px 20px;text-align:center;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid rgba(0,125,250,.6);outline-offset:2px}
+@media (max-width:560px){nav a.plain{display:none}section{padding:56px 16px}}
+</style>
+</head>
+<body>
+<nav><div>
+  <b><img src="icon.png" alt="">K Downloader</b>
+  <a class="plain" href="#features">Features</a>
+  <a class="plain" href="#download">Download</a>
+  <a class="plain" href="#install">Install help</a>
+  <a class="pill" href="https://www.facebook.com/KaushanOfficial">Follow KAUSHAN</a>
+</div></nav>
+
+<section class="hero"><div class="wrap">
+  <img class="icon" src="icon.png" alt="K Downloader icon">
+  <h1>Download. Drop in. Edit.</h1>
+  <p class="sub">Save YouTube, Facebook and TikTok videos that open straight in Adobe Premiere Pro.</p>
+  <div class="cta"><a class="btn" id="main" href="#download">Download free</a>
+    <p class="small" id="mainnote">For Windows and Mac</p></div>
+  <img class="shot" src="app.jpg" width="940" height="466" alt="The K Downloader window with a box to paste a video link">
+</div></section>
+
+<section class="alt" id="features"><div class="wrap">
+  <h2>Made for editors.</h2>
+  <div class="grid">
+    <div class="card"><h3>Premiere-ready</h3><p>Every video is saved as H.264 and AAC in an MP4. No “unsupported file” messages.</p></div>
+    <div class="card"><h3>Up to 4K</h3><p>Choose 720p, 1080p, 2K or 4K. Save audio only as MP3, WAV or M4A.</p></div>
+    <div class="card"><h3>Three sites, one box</h3><p>Paste a public YouTube, Facebook or TikTok link. Whole YouTube playlists work too.</p></div>
+    <div class="card"><h3>Fix old files</h3><p>Convert videos you already have that Premiere can’t open. The original is kept.</p></div>
+    <div class="card"><h3>Your folder</h3><p>Files go to Downloads, or any folder you pick, such as your project drive.</p></div>
+    <div class="card"><h3>Updates itself</h3><p>Install once. When a new version is ready, press Update now.</p></div>
+  </div>
+</div></section>
+
+<section class="get" id="download"><div class="wrap">
+  <h2>Get K Downloader.</h2>
+  <p class="sub">Free. No account and no ads.</p>
+  <div class="grid">
+    <div class="card" id="win"><h3>Windows</h3><p>Windows 10 or 11, 64-bit</p>
+      <a class="btn" href="https://github.com/vivekkaushan/K-Downloader/releases/latest/download/K-Downloader-Windows-Setup.exe">Download for Windows</a></div>
+    <div class="card" id="arm"><h3>Mac, Apple chip</h3><p>M1, M2, M3, M4 or newer</p>
+      <a class="btn" href="https://github.com/vivekkaushan/K-Downloader/releases/latest/download/K-Downloader-macOS-Apple-Silicon.dmg">Download for Mac</a></div>
+    <div class="card" id="intel"><h3>Mac, Intel</h3><p>Older Macs with an Intel processor</p>
+      <a class="btn" href="https://github.com/vivekkaushan/K-Downloader/releases/latest/download/K-Downloader-macOS-Intel.dmg">Download for Intel Mac</a></div>
+  </div>
+  <p class="small">Not sure which Mac you have? Open the Apple menu → About This Mac.</p>
+</div></section>
+
+<section class="alt" id="install"><div class="wrap">
+  <h2>First time opening it.</h2>
+  <p class="sub">The app isn’t code-signed yet, so your computer asks you to confirm once.</p>
+  <div class="grid">
+    <div class="card"><h3>Windows</h3><ol>
+      <li>Run the downloaded Setup file.</li>
+      <li>If you see “Windows protected your PC”, press <b>More info</b>.</li>
+      <li>Press <b>Run anyway</b>.</li></ol></div>
+    <div class="card"><h3>Mac</h3><ol>
+      <li>Open the downloaded file and drag K Downloader to <b>Applications</b>.</li>
+      <li>Open it once. macOS will block it.</li>
+      <li>Go to <b>System Settings → Privacy &amp; Security</b> and press <b>Open Anyway</b>.</li></ol></div>
+  </div>
+</div></section>
+
+<footer>K Downloader by KAUSHAN · <a href="https://github.com/vivekkaushan/K-Downloader">Source code</a> · <a href="https://www.facebook.com/KaushanOfficial">Facebook</a><br>Download only content you own or have permission to save.</footer>
+
+<script>
+// Point the main button at the file for this computer. Mac chips can't be told
+// apart reliably in a browser, so Mac visitors get Apple chip with Intel below.
+const ua = navigator.userAgent;
+const mobile = /Android|iPhone|iPad|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const id = mobile ? null : /Windows/.test(ua) ? 'win' : /Macintosh/.test(ua) ? 'arm' : null;
+const main = document.getElementById('main'), note = document.getElementById('mainnote');
+if(id){
+  const card = document.getElementById(id), link = card.querySelector('a');
+  card.classList.add('you');
+  main.href = link.href; main.textContent = link.textContent;
+  note.innerHTML = id === 'arm' ? 'Apple chip. <a href="#download">Intel Mac or Windows?</a>' : 'Windows 10 and 11. <a href="#download">Need the Mac app?</a>';
+} else if(mobile){
+  note.textContent = 'Open this page on your Windows PC or Mac to install.';
+}
+</script>
+</body>
+</html>
