@@ -33,6 +33,7 @@ h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
 .sub{color:var(--muted);font-size:clamp(18px,2.6vw,23px);max-width:620px;margin:16px auto 0}
 .btn{display:inline-block;border-radius:980px;padding:13px 28px;background:var(--blue);color:#fff;font-weight:500}
 .btn:hover{filter:brightness(1.08)}
+.btn.wait{background:var(--line);color:var(--muted);filter:none;cursor:default}
 .cta{margin-top:32px}
 .small{font-size:14px;color:var(--muted);margin-top:12px}
 .shot{display:block;width:100%;max-width:880px;height:auto;margin:48px auto 0;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.28)}
@@ -126,6 +127,28 @@ if(id){
 } else if(mobile){
   note.textContent = 'Open this page on your Windows PC or Mac to install.';
 }
+
+// Never send a visitor to a 404: ask GitHub which files the newest release has.
+// names = list of files, or null when GitHub can't be asked (rate limit, offline).
+const buttons = [...document.querySelectorAll('.get .card a.btn')].map(a => ({a, url: a.href, label: a.textContent}));
+function show(names){
+  for(const {a, url, label} of buttons){
+    const ready = !names || names.includes(url.split('/').pop());
+    a.textContent = ready ? label : 'Available shortly';
+    a.classList.toggle('wait', !ready);
+    if(ready) a.href = names ? url : 'https://github.com/vivekkaushan/K-Downloader/releases';
+    else a.removeAttribute('href');
+  }
+  if(!id) return;
+  const mine = document.querySelector('#' + id + ' a.btn');
+  main.textContent = mine.textContent;
+  main.classList.toggle('wait', mine.classList.contains('wait'));
+  if(mine.hasAttribute('href')) main.href = mine.href; else main.removeAttribute('href');
+}
+fetch('https://api.github.com/repos/vivekkaushan/K-Downloader/releases/latest')
+  .then(r => r.ok ? r.json() : Promise.reject())
+  .then(release => show(release.assets.map(f => f.name)))
+  .catch(() => show(null));
 </script>
 </body>
 </html>
