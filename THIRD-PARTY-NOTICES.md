@@ -3,7 +3,7 @@
 This application packages third-party open-source components. Their own license terms continue to apply.
 
 - **yt-dlp** — Unlicense (project license; verify the exact release and bundled component notices before distributing): https://github.com/yt-dlp/yt-dlp
-- **CustomTkinter** — MIT License: https://github.com/TomSchimansky/CustomTkinter
+- **pywebview** — BSD 3-Clause License: https://github.com/r0x0r/pywebview
 - **Pillow** — HPND License: https://github.com/python-pillow/Pillow
 - **imageio-ffmpeg** — BSD 2-Clause License: https://github.com/imageio/imageio-ffmpeg
 - **FFmpeg** — License depends on the FFmpeg build configuration. The imageio-ffmpeg wheel supplies a static FFmpeg executable; check the wheel's included license and build configuration before redistribution: https://ffmpeg.org/legal.html

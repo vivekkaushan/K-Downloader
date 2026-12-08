@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import re
 import threading
 import time
 import urllib.request
@@ -26,9 +27,10 @@ from dataclasses import dataclass
 from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import yt_dlp
+from yt_dlp.postprocessor.metadataparser import MetadataParserPP
 from yt_dlp.utils import DownloadCancelled
 
-from . import formats, system
+from . import formats, premiere, system
 from .constants import MIN_FREE_BYTES
 from .errors import FriendlyError, classify_error
 
@@ -119,6 +121,14 @@ def new_item(entry: EntryInfo, preset_id: str, dest_dir: str, source: str, batch
 # Looking up playlists and videos
 # ---------------------------------------------------------------------------
 
+# Facebook prefixes titles with "34K views · 109 reactions | ".
+_FB_PREFIX = r"^[\d.,]+[KMB]? (?:views|reactions)(?: · [\d.,]+[KMB]? (?:views|reactions))? \| "
+
+
+def clean_title(title: Optional[str]) -> str:
+    return re.sub(_FB_PREFIX, "", (title or "").strip())
+
+
 _UNAVAILABLE_TITLES = {"[private video]", "[deleted video]", "[unavailable video]"}
 
 
@@ -156,8 +166,7 @@ def fetch_playlist(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> Playli
     raw_entries = info.get("entries")
     if raw_entries is None:
         raise FetchError(FriendlyError(
-            "not_playlist", "That link points to a single video, not a playlist. "
-                            "Use the Single Video Downloader page for it."))
+            "not_playlist", "That link points to a single video, not a playlist."))
     entries: List[EntryInfo] = []
     unavailable = 0
     seen = set()
@@ -203,7 +212,7 @@ def fetch_video(url: str, ydl_factory: Callable = yt_dlp.YoutubeDL) -> EntryInfo
     if info.get("is_live"):
         raise FetchError(classify_error("live stream"))
     link = info.get("webpage_url") or url
-    return EntryInfo(video_id=str(info.get("id") or ""), title=(info.get("title") or "Untitled video").strip(),
+    return EntryInfo(video_id=str(info.get("id") or ""), title=clean_title(info.get("title")) or "Untitled video",
                      url=link, duration=info.get("duration"), thumbnail_url=_pick_thumbnail(info),
                      uploader=info.get("uploader") or info.get("channel"))
 
@@ -482,18 +491,27 @@ class DownloadManager:
             code = "disk_full" if "free space" in message else "folder"
             self._finish_locked(item, Status.FAILED, friendly=FriendlyError(code, message))
             return
-        existing = system.find_existing(item.dest_dir, item.video_id)
-        if existing:
-            self._finish_locked(item, Status.SKIPPED, filepath=existing)
+        if item.source == "convert":
+            self._convert_file(item)
+            return
+        preset = formats.get_preset(item.preset_id)
+        kind = preset.kind
+        found = system.find_all_existing(item.dest_dir, item.video_id, kind)
+        if kind == formats.AUDIO and preset.codec:
+            found = [p for p in found if p.lower().endswith("." + preset.codec)]
+        if found:
+            self._use_existing(item, kind, found)
             return
         attempt = 0
         while True:
             try:
                 path = self._download_once(item)
+                if formats.get_preset(item.preset_id).kind == formats.VIDEO:
+                    path = self._make_compatible(item, path, replace=True)
                 self._finish_locked(item, Status.COMPLETED, filepath=path)
                 return
             except Exception as exc:
-                if self._item_cancel.is_set() or isinstance(exc, Cancelled):
+                if self._item_cancel.is_set() or isinstance(exc, (Cancelled, premiere.ConversionCancelled)):
                     system.cleanup_partials(item.dest_dir, item.video_id)
                     self._finish_locked(item, Status.CANCELLED)
                     return
@@ -510,6 +528,68 @@ class DownloadManager:
                     continue
                 self._finish_locked(item, Status.FAILED, friendly=friendly)
                 return
+
+    # -- Premiere compatibility -------------------------------------------
+
+    def _make_compatible(self, item: DownloadItem, path: str, replace: bool) -> str:
+        """Return a Premiere-ready version of *path* (the same file if already fine)."""
+        if not self.ffmpeg_path:
+            return path
+        info = premiere.probe(self.ffmpeg_path, path)
+        if not info or not info.vcodec or premiere.is_compatible(info, path):
+            return path
+        last = [0.0]
+
+        def progress(fraction: float) -> None:
+            now = time.monotonic()
+            if now - last[0] >= self.PROGRESS_INTERVAL:
+                last[0] = now
+                self._update(item, progress=fraction)
+
+        self._update(item, status=Status.PROCESSING, progress=0.0, speed=None, eta=None,
+                     note="Converting for Premiere")
+        return premiere.convert(self.ffmpeg_path, path, replace, progress, self._item_cancel.is_set, info)
+
+    def _use_existing(self, item: DownloadItem, kind: str, found: List[str]) -> None:
+        """The video is already in the folder. Add a Premiere copy if none works."""
+        if kind == formats.VIDEO and self.ffmpeg_path:
+            infos = [(p, premiere.probe(self.ffmpeg_path, p)) for p in found]
+            ready = next((p for p, i in infos if i and premiere.is_compatible(i, p)), None)
+            if ready:
+                self._finish_locked(item, Status.SKIPPED, filepath=ready)
+                return
+            old = next((p for p, i in infos if i and i.vcodec), None)
+            if old:
+                try:
+                    path = self._make_compatible(item, old, replace=False)
+                except premiere.ConversionCancelled:
+                    self._finish_locked(item, Status.CANCELLED)
+                    return
+                self._finish_locked(item, Status.COMPLETED, filepath=path)
+                return
+        self._finish_locked(item, Status.SKIPPED, filepath=found[0])
+
+    def _convert_file(self, item: DownloadItem) -> None:
+        """A file the user picked: write a Premiere copy next to it."""
+        source = item.url
+        info = premiere.probe(self.ffmpeg_path, source) if self.ffmpeg_path else None
+        if not info or not info.vcodec:
+            self._finish_locked(item, Status.FAILED, friendly=FriendlyError(
+                "convert", "That file has no video that can be read."))
+            return
+        if premiere.is_compatible(info, source):
+            self._finish_locked(item, Status.SKIPPED, filepath=source)
+            return
+        try:
+            path = self._make_compatible(item, source, replace=False)
+        except premiere.ConversionCancelled:
+            self._finish_locked(item, Status.CANCELLED)
+            return
+        except (premiere.ConversionError, OSError):
+            self._finish_locked(item, Status.FAILED, friendly=FriendlyError(
+                "convert", "The conversion failed. Check the file and the free space in its folder."))
+            return
+        self._finish_locked(item, Status.COMPLETED, filepath=path)
 
     def _download_once(self, item: DownloadItem) -> str:
         preset = formats.get_preset(item.preset_id)
@@ -544,14 +624,22 @@ class DownloadManager:
             if data.get("status") == "started" and item.status != Status.PROCESSING:
                 self._update(item, status=Status.PROCESSING, speed=None, eta=None)
 
+        # Converting audio deletes its source file, so never share a name with
+        # audio that is already there.
+        tag = ""
+        if preset.kind == formats.AUDIO and system.find_all_existing(item.dest_dir, item.video_id, formats.AUDIO):
+            tag = f" {preset.codec.upper()}"
         opts = {
-            "outtmpl": os.path.join(item.dest_dir, "%(title).180B [%(id)s].%(ext)s"),
+            "outtmpl": os.path.join(item.dest_dir, f"%(title).180B [%(id)s]{tag}.%(ext)s"),
             "noplaylist": True, "continuedl": True, "overwrites": False, "windowsfilenames": True,
             "retries": 5, "fragment_retries": 5, "socket_timeout": 20, "ignoreerrors": False,
             "quiet": True, "no_warnings": True, "noprogress": True, "logger": _QuietLogger(),
             "progress_hooks": [hook], "postprocessor_hooks": [pp_hook],
         }
+        clean = {"key": "MetadataParser", "when": "pre_process",
+                 "actions": [(MetadataParserPP.Actions.REPLACE, "title", _FB_PREFIX, "")]}
         opts.update(formats.build_options(preset, self.ffmpeg_path))
+        opts["postprocessors"] = [clean] + opts.get("postprocessors", [])
         with self._ydl_factory(opts) as ydl:
             info = ydl.extract_info(item.url, download=True)
             path = self._resolve_path(info, item)

@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 REQUIRED_MODULES = {
-    "customtkinter": "CustomTkinter",
+    "webview": "pywebview",
     "yt_dlp": "yt-dlp",
     "PIL": "Pillow",
     "imageio_ffmpeg": "imageio-ffmpeg",
@@ -78,22 +78,38 @@ def prepare_folder(folder: str | Path, min_free: int) -> Tuple[bool, str]:
     return True, ""
 
 
-def find_existing(folder: str | Path, video_id: str) -> Optional[str]:
-    """A finished media file for *video_id* already in *folder* (never a partial)."""
+AUDIO_EXTENSIONS = {".m4a", ".mp3", ".opus", ".ogg", ".wav", ".flac", ".aac"}
+
+
+def find_all_existing(folder: str | Path, video_id: str, kind: Optional[str] = None) -> List[str]:
+    """Finished media files for *video_id* in *folder* (never partials).
+
+    *kind* ("video" / "audio") keeps an existing MP4 from blocking an MP3 request.
+    """
     if not video_id:
-        return None
+        return []
+    wanted = MEDIA_EXTENSIONS
+    if kind == "audio":
+        wanted = AUDIO_EXTENSIONS
+    elif kind == "video":
+        wanted = MEDIA_EXTENSIONS - AUDIO_EXTENSIONS
     marker = f"[{video_id}]"
+    found = []
     try:
         with os.scandir(folder) as entries:
             for entry in entries:
-                name = entry.name
-                if marker in name and entry.is_file():
-                    suffix = Path(name).suffix.lower()
-                    if suffix in MEDIA_EXTENSIONS and not name.lower().endswith(PARTIAL_SUFFIXES):
-                        return entry.path
+                name = entry.name.lower()
+                if (marker in entry.name and entry.is_file() and Path(name).suffix in wanted
+                        and not name.endswith(PARTIAL_SUFFIXES) and ".temp." not in name):
+                    found.append(entry.path)
     except OSError:
-        return None
-    return None
+        return []
+    return sorted(found)
+
+
+def find_existing(folder: str | Path, video_id: str, kind: Optional[str] = None) -> Optional[str]:
+    found = find_all_existing(folder, video_id, kind)
+    return found[0] if found else None
 
 
 def cleanup_partials(folder: str | Path, video_id: str) -> int:

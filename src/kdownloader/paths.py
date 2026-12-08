@@ -22,7 +22,7 @@ def app_home() -> Path:
 
 
 def default_download_dir() -> Path:
-    return Path.home() / "Downloads" / "K Downloader"
+    return Path.home() / "Downloads"
 
 
 def resource_path(name: str) -> Optional[Path]:

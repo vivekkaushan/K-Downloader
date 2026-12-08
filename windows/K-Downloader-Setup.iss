@@ -1,5 +1,7 @@
 #define MyAppName "K Downloader"
-#define MyAppVersion "3.0.0"
+#ifndef MyAppVersion
+  #define MyAppVersion "3.2.0"
+#endif
 #define MyAppPublisher "KAUSHAN"
 #define MyAppExeName "K Downloader.exe"
 
@@ -38,3 +40,11 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch {#MyAppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: IsUpdate
+
+[Code]
+{ Restart the app after an in-app update. }
+function IsUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';
+end;

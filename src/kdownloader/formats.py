@@ -17,21 +17,23 @@ class FormatPreset:
     max_height: Optional[int] = None
     mp3_bitrate: Optional[int] = None
     needs_ffmpeg: bool = False
+    codec: str = ""             # audio output format
 
 
 VIDEO_PRESETS = (
-    FormatPreset("mp4_360", "MP4 up to 360p", VIDEO, max_height=360),
-    FormatPreset("mp4_480", "MP4 up to 480p", VIDEO, max_height=480),
-    FormatPreset("mp4_720", "MP4 up to 720p", VIDEO, max_height=720),
-    FormatPreset("mp4_1080", "MP4 up to 1080p", VIDEO, max_height=1080),
+    FormatPreset("mp4_720", "720p HD", VIDEO, max_height=720),
+    FormatPreset("mp4_1080", "1080p Full HD", VIDEO, max_height=1080),
+    FormatPreset("mp4_1440", "1440p 2K", VIDEO, max_height=1440),
+    FormatPreset("mp4_2160", "2160p 4K", VIDEO, max_height=2160),
     FormatPreset("best_video", "Best available quality", VIDEO),
 )
 
 AUDIO_PRESETS = (
-    FormatPreset("mp3_128", "MP3 128 kbps", AUDIO, mp3_bitrate=128, needs_ffmpeg=True),
-    FormatPreset("mp3_192", "MP3 192 kbps", AUDIO, mp3_bitrate=192, needs_ffmpeg=True),
-    FormatPreset("mp3_320", "MP3 320 kbps", AUDIO, mp3_bitrate=320, needs_ffmpeg=True),
-    FormatPreset("best_audio", "Best available audio", AUDIO),
+    FormatPreset("mp3_128", "MP3 128 kbps", AUDIO, mp3_bitrate=128, needs_ffmpeg=True, codec="mp3"),
+    FormatPreset("mp3_192", "MP3 192 kbps", AUDIO, mp3_bitrate=192, needs_ffmpeg=True, codec="mp3"),
+    FormatPreset("mp3_320", "MP3 320 kbps", AUDIO, mp3_bitrate=320, needs_ffmpeg=True, codec="mp3"),
+    FormatPreset("wav", "WAV (uncompressed)", AUDIO, needs_ffmpeg=True, codec="wav"),
+    FormatPreset("best_audio", "Best available audio", AUDIO, codec="m4a"),
 )
 
 ALL_PRESETS: Dict[str, FormatPreset] = {p.id: p for p in VIDEO_PRESETS + AUDIO_PRESETS}
@@ -55,6 +57,15 @@ def is_valid_preset(preset_id: object, kind: Optional[str] = None) -> bool:
     return preset is not None and (kind is None or preset.kind == kind)
 
 
+def _sort(max_height: Optional[int]) -> List[str]:
+    """Resolution first, then what Premiere reads natively (SDR H.264 + AAC).
+
+    ``res`` is the shorter side, so vertical videos get the right size too.
+    """
+    res = f"res:{max_height}" if max_height else "res"
+    return [res, "fps", "+hdr", "vcodec:h264", "acodec:aac", "proto"]
+
+
 def build_options(preset: FormatPreset, ffmpeg_path: Optional[str]) -> dict:
     """yt-dlp options that select and convert media for *preset*.
 
@@ -67,28 +78,17 @@ def build_options(preset: FormatPreset, ffmpeg_path: Optional[str]) -> dict:
         opts["ffmpeg_location"] = ffmpeg_path
 
     if preset.kind == VIDEO:
-        if preset.max_height:
-            h = preset.max_height
-            if have_ffmpeg:
-                opts["format"] = (
-                    f"bv*[height<={h}][ext=mp4]+ba[ext=m4a]/bv*[height<={h}]+ba/"
-                    f"b[height<={h}]/w"
-                )
-                opts["merge_output_format"] = "mp4"
-            else:
-                opts["format"] = f"b[height<={h}][ext=mp4]/b[height<={h}]/w"
+        opts["format_sort"] = _sort(preset.max_height)
+        if have_ffmpeg:
+            opts["format"] = "bv*+ba/b"
+            opts["merge_output_format"] = "mp4"
         else:
-            if have_ffmpeg:
-                opts["format"] = "bv*+ba/b"
-                opts["merge_output_format"] = "mp4"
-            else:
-                opts["format"] = "b"
+            opts["format"] = "b"
     else:
-        opts["format"] = "bestaudio/best"
-        if preset.mp3_bitrate and have_ffmpeg:
-            opts["postprocessors"] = [{
-                "key": "FFmpegExtractAudio",
-                "preferredcodec": "mp3",
-                "preferredquality": str(preset.mp3_bitrate),
-            }]
+        opts["format"] = "ba[acodec^=mp4a]/ba/b" if preset.codec == "m4a" else "ba/b"
+        if preset.codec and have_ffmpeg:
+            extract = {"key": "FFmpegExtractAudio", "preferredcodec": preset.codec}
+            if preset.mp3_bitrate:
+                extract["preferredquality"] = str(preset.mp3_bitrate)
+            opts["postprocessors"] = [extract]
     return opts

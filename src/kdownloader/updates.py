@@ -6,7 +6,9 @@ Only runs when the user presses "Check for updates". Sends no identifying data.
 from __future__ import annotations
 
 import json
+import platform
 import re
+import sys
 import urllib.error
 import urllib.request
 from typing import NamedTuple, Optional, Tuple
@@ -19,6 +21,18 @@ class UpdateResult(NamedTuple):
     latest: Optional[str] = None
     url: str = RELEASES_URL
     message: str = ""
+    asset_url: str = ""
+    digest: str = ""
+
+
+def asset_name(system_name: str = sys.platform, machine: str = platform.machine()) -> str:
+    """The release file used to update this kind of computer."""
+    if system_name == "darwin":
+        arch = "Apple-Silicon" if machine == "arm64" else "Intel"
+        return f"K-Downloader-macOS-{arch}.zip"
+    if system_name.startswith("win"):
+        return "K-Downloader-Windows-Setup.exe"
+    return ""
 
 
 def parse_version(text: str) -> Tuple[int, ...]:
@@ -48,7 +62,10 @@ def check_for_updates(current: str = __version__, endpoint: str = UPDATE_API_URL
     if not tag:
         return UpdateResult("no_releases", message="No releases have been published yet.")
     if parse_version(tag) > parse_version(current):
+        asset = next((a for a in data.get("assets") or [] if a.get("name") == asset_name()), {})
         return UpdateResult("available", latest=tag.lstrip("vV"), url=url,
-                            message=f"Version {tag.lstrip('vV')} is available.")
+                            message=f"Version {tag.lstrip('vV')} is available.",
+                            asset_url=str(asset.get("browser_download_url") or ""),
+                            digest=str(asset.get("digest") or ""))
     return UpdateResult("up_to_date", latest=tag.lstrip("vV"), url=url,
                         message="You're using the latest version.")

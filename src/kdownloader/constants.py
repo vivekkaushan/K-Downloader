@@ -2,14 +2,13 @@
 
 APP_NAME = "K Downloader"
 PUBLISHER = "KAUSHAN"
-__version__ = "3.0.0"
+__version__ = "3.2.0"
 
 FACEBOOK_URL = "https://www.facebook.com/KaushanOfficial"
 FACEBOOK_DISPLAY = "facebook.com/KaushanOfficial"
 REPO_URL = "https://github.com/vivekkaushan/K-Downloader"
 RELEASES_URL = REPO_URL + "/releases"
-# A genuine endpoint: the latest published GitHub release. It is only contacted
-# when the user presses "Check for updates" (never automatically).
+# The latest published GitHub release, checked at start-up and from Settings.
 UPDATE_API_URL = "https://api.github.com/repos/vivekkaushan/K-Downloader/releases/latest"
 
 LOGO_FILE = "k_downloader_logo.png"

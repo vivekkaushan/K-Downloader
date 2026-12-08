@@ -58,7 +58,7 @@ class ConfigTests(unittest.TestCase):
 class FormatTests(unittest.TestCase):
     def test_required_presets_exist(self):
         labels = [p.label for p in formats.VIDEO_PRESETS + formats.AUDIO_PRESETS]
-        for expected in ("MP4 up to 360p", "MP4 up to 480p", "MP4 up to 720p", "MP4 up to 1080p",
+        for expected in ("720p HD", "1080p Full HD", "1440p 2K", "2160p 4K",
                          "Best available quality", "MP3 128 kbps", "MP3 192 kbps", "MP3 320 kbps",
                          "Best available audio"):
             self.assertIn(expected, labels)
@@ -73,10 +73,11 @@ class FormatTests(unittest.TestCase):
         mp3 = formats.build_options(formats.get_preset("mp3_320"), "/ff")
         self.assertEqual(mp3["postprocessors"][0]["preferredquality"], "320")
         v = formats.build_options(formats.get_preset("mp4_720"), "/ff")
-        self.assertIn("height<=720", v["format"]); self.assertEqual(v["merge_output_format"], "mp4")
+        self.assertEqual(v["format_sort"][0], "res:720"); self.assertIn("vcodec:h264", v["format_sort"]); self.assertEqual(v["merge_output_format"], "mp4")
         nov = formats.build_options(formats.get_preset("mp4_720"), None)
         self.assertNotIn("merge_output_format", nov); self.assertNotIn("+", nov["format"])
-        self.assertNotIn("postprocessors", formats.build_options(formats.get_preset("best_audio"), "/ff"))
+        best = formats.build_options(formats.get_preset("best_audio"), "/ff")
+        self.assertEqual(best["postprocessors"][0]["preferredcodec"], "m4a")
         self.assertEqual(formats.get_preset("nonsense").id, formats.DEFAULT_VIDEO_PRESET)
 
 

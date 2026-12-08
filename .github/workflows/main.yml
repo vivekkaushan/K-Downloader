@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
 
 permissions:
   contents: read
@@ -29,13 +27,13 @@ jobs:
           python-version: "3.11"
 
       - name: Install system packages
-        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
       - name: Install dependencies
         run: python -m pip install -r src/requirements.txt
 
       - name: Run tests
-        run: xvfb-run -a python -m unittest discover -s tests -v
+        run: python -m unittest discover -s tests -v
 
   build-windows:
     name: Windows Setup.exe
@@ -70,7 +68,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r src/requirements.txt pyinstaller
-          python -c "import customtkinter, yt_dlp, imageio_ffmpeg, PIL, tkinter; print('Dependencies import OK')"
+          python -c "import webview, yt_dlp, imageio_ffmpeg, PIL; print('Dependencies import OK')"
 
       - name: Package app with PyInstaller
         shell: pwsh
@@ -81,15 +79,20 @@ jobs:
             --paths src `
             --add-data "assets\k_downloader_logo.png;." `
             --add-data "assets\k_downloader.ico;." `
-            --collect-all customtkinter `
+            --add-data "src\kdownloader\web;web" `
+            --collect-all webview `
             --collect-all imageio_ffmpeg `
             --collect-all yt_dlp `
-            --hidden-import tkinter `
-            --hidden-import tkinter.filedialog `
-            --hidden-import tkinter.messagebox `
+            --collect-all curl_cffi `
             src\playlist_downloader.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "dist\K Downloader\K Downloader.exe")) { throw "PyInstaller did not produce dist\K Downloader\K Downloader.exe" }
+
+      - name: Self-test the packaged app
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist\K Downloader\K Downloader.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Packaged app self-test failed with $($p.ExitCode)" }
 
       - name: Install Inno Setup
         shell: pwsh
@@ -118,7 +121,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force release/windows | Out-Null
-          & $env:ISCC "windows\K-Downloader-Setup.iss"
+          $v = (Get-Content VERSION.txt | Select-String "Version: (.+)").Matches[0].Groups[1].Value.Trim()
+          & $env:ISCC "/DMyAppVersion=$v" "windows\K-Downloader-Setup.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "release\windows\K-Downloader-Windows-Setup.exe")) { throw "Installer K-Downloader-Windows-Setup.exe was not produced" }
 
@@ -166,7 +170,7 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip
           python3 -m pip install -r src/requirements.txt pyinstaller
-          python3 -c "import customtkinter, yt_dlp, imageio_ffmpeg, PIL, tkinter; print('Dependencies import OK')"
+          python3 -c "import webview, yt_dlp, imageio_ffmpeg, PIL; print('Dependencies import OK')"
 
       - name: Create macOS icon from logo
         shell: bash
@@ -199,14 +203,28 @@ jobs:
             --paths src \
             --osx-bundle-identifier com.kaushan.kdownloader \
             --add-data "assets/k_downloader_logo.png:." \
-            --collect-all customtkinter \
+            --add-data "src/kdownloader/web:web" \
+            --collect-all webview \
             --collect-all imageio_ffmpeg \
             --collect-all yt_dlp \
-            --hidden-import tkinter \
-            --hidden-import tkinter.filedialog \
-            --hidden-import tkinter.messagebox \
+            --collect-all curl_cffi \
             src/playlist_downloader.py
           test -d "dist/K Downloader.app" || { echo "PyInstaller did not produce dist/K Downloader.app"; exit 1; }
+
+      - name: Set version, sign (ad-hoc) and self-test
+        shell: bash
+        run: |
+          APP="dist/K Downloader.app"
+          VERSION=$(sed -n 's/^Version: //p' VERSION.txt | tr -d '\r')
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          "$APP/Contents/MacOS/K Downloader" --self-test
+
+      - name: Build update package
+        shell: bash
+        run: |
+          mkdir -p release/macos
+          ditto -c -k --keepParent "dist/K Downloader.app" "release/macos/K-Downloader-macOS-${{ matrix.label }}.zip"
 
       - name: Build DMG
         shell: bash
@@ -223,17 +241,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: K-Downloader-macOS-${{ matrix.label }}
-          path: release/macos/K-Downloader-macOS-${{ matrix.label }}.dmg
+          path: release/macos/K-Downloader-macOS-${{ matrix.label }}.*
           if-no-files-found: error
 
   release:
     name: Publish GitHub release
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Every new version number on main becomes a release, which installed apps pick up.
+    if: github.ref == 'refs/heads/main'
     needs: [build-windows, build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
       - name: Download installers
         uses: actions/download-artifact@v4
         with:
@@ -243,8 +265,13 @@ jobs:
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
+          VERSION=$(sed -n 's/^Version: //p' VERSION.txt | tr -d '\r')
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released; raise VERSION.txt to publish a new one."
+            exit 0
+          fi
           ls -l release-files
-          gh release create "$TAG" release-files/* --repo "$GITHUB_REPOSITORY" --title "K Downloader $TAG" \
-            --notes "Unsigned builds. Windows may show SmartScreen and macOS may show an unidentified-developer warning; see README.md for how to open them."
+          gh release create "v$VERSION" release-files/* --target "$GITHUB_SHA" --latest \
+            --title "K Downloader $VERSION" \
+            --notes "Windows: run the Setup.exe. Mac: open the .dmg and drag to Applications. The .zip files are used by in-app updates. Builds are unsigned: see the README for the first-launch warning."

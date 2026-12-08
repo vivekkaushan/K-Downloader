@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'">
+<title>K Downloader</title>
+<style>
+:root{
+  --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --line:rgba(0,0,0,.08);
+  --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2); --blue:#0071e3; --blue2:#0077ed;
+  --green:#248a3d; --red:#d70015; --nav:rgba(245,245,247,.72); --seg:#fff;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.06);
+}
+:root[data-theme=dark]{
+  --bg:#000; --card:#1c1c1e; --text:#f5f5f7; --muted:#98989d; --line:rgba(255,255,255,.1);
+  --fill:rgba(120,120,128,.24); --fill2:rgba(120,120,128,.36); --blue:#0a84ff; --blue2:#2a95ff;
+  --green:#30d158; --red:#ff453a; --nav:rgba(0,0,0,.7); --seg:#636366; --shadow:none;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+body{user-select:none;-webkit-user-select:none;cursor:default}
+button,input,select{font:inherit;color:inherit}
+nav{position:sticky;top:0;z-index:5;display:flex;justify-content:center;padding:12px;background:var(--nav);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px)}
+.follow{position:absolute;right:16px;top:12px;background:#1877f2;color:#fff;font-size:13px;padding:5px 14px}
+.follow:hover{background:#2b85f5}
+.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:4px 18px;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer}
+.seg button.on{background:var(--seg);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+main{max-width:720px;margin:0 auto;padding:0 24px 40px}
+section{display:none} section.on{display:block;animation:in .25s ease}
+@keyframes in{from{transform:translateY(6px)}}
+h1{font-size:40px;line-height:1.1;letter-spacing:-.022em;font-weight:700;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif}
+.sub{color:var(--muted);text-align:center;font-size:17px;margin-top:8px}
+.hero{padding:40px 0 24px}
+.search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:980px;padding:6px 6px 6px 22px;box-shadow:var(--shadow);border:1px solid var(--line);transition:box-shadow .2s,border-color .2s}
+.search:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,125,250,.18)}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;user-select:text;-webkit-user-select:text}
+.btn{border:0;border-radius:980px;padding:7px 16px;font-weight:500;cursor:pointer;background:var(--fill);transition:background .15s,opacity .15s}
+.btn:hover{background:var(--fill2)}
+.btn.primary{background:var(--blue);color:#fff}.btn.primary:hover{background:var(--blue2)}
+.btn.big{padding:10px 24px;font-size:15px}
+.btn:disabled{opacity:.4;cursor:default}
+.link{border:0;background:none;color:var(--blue);cursor:pointer;font-size:13px;padding:2px 4px}
+.link.red{color:var(--red)}
+:focus-visible{outline:3px solid rgba(0,125,250,.5);outline-offset:1px}
+.saveto{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+.dir{max-width:340px;font-weight:500}
+.msg{min-height:20px;text-align:center;color:var(--muted);font-size:13px;margin:10px 0}
+.msg.error{color:var(--red)}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+.hide{display:none!important}
+.media{display:flex;gap:16px;padding:18px;align-items:center}
+.media img{width:160px;height:90px;object-fit:cover;border-radius:10px;background:var(--fill)}
+.media h2{font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.muted{color:var(--muted);font-size:13px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px;border-top:1px solid var(--line)}
+.grow{flex:1}
+select{appearance:none;-webkit-appearance:none;border:0;border-radius:980px;background:var(--fill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;padding:7px 30px 7px 14px;cursor:pointer}
+.list{max-height:260px;overflow-y:auto;border-top:1px solid var(--line)}
+.pick{display:flex;gap:12px;align-items:center;padding:9px 18px;cursor:pointer}
+.pick:hover{background:var(--fill)}
+.pick input{width:16px;height:16px;accent-color:var(--blue)}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head{display:flex;align-items:baseline;justify-content:space-between;margin:24px 4px 10px}
+.head h3{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.row{display:flex;gap:12px;align-items:center;padding:13px 18px}
+.row+.row{border-top:1px solid var(--line)}
+.row .info{flex:1;min-width:0}
+.row .title{font-weight:500}
+.row .detail{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--fill2);flex:none}
+.Completed .dot,.Already .dot{background:var(--green)} .Failed .dot{background:var(--red)}
+.Downloading .dot,.Processing .dot{background:var(--blue)}
+.Failed .detail{color:var(--red)}
+.track{height:4px;border-radius:4px;background:var(--fill);margin-top:7px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .4s ease}
+.empty{padding:28px;text-align:center;color:var(--muted)}
+.tool{display:flex;gap:14px;align-items:center;padding:16px 18px;margin-top:24px}
+.set .row{min-height:56px}
+.set .row>span:first-child{flex:1}
+.path{max-width:320px;direction:rtl;text-align:left;unicode-bidi:plaintext}
+.switch{appearance:none;-webkit-appearance:none;width:42px;height:25px;border-radius:25px;background:var(--fill2);position:relative;cursor:pointer;transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch:checked{background:#34c759}.switch:checked::after{transform:translateX(17px)}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+@media (max-width:640px){.media img{width:112px;height:63px}h1{font-size:32px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="seg" id="tabs">
+  <button data-tab="download" class="on">Download</button>
+  <button data-tab="history">History</button>
+  <button data-tab="settings">Settings</button>
+</div><button class="btn follow" id="follow" title="facebook.com/KaushanOfficial">Follow KAUSHAN</button></nav>
+<main>
+
+<section id="download" class="on">
+  <div class="card tool hide" id="banner" style="margin:8px 0 0">
+    <div class="grow"><div style="font-weight:600" id="btitle"></div><div class="muted" id="bnote"></div></div>
+    <button class="btn primary" id="install">Update now</button>
+  </div>
+  <div class="hero">
+    <h1>Download. Drop in. Edit.</h1>
+    <p class="sub">YouTube, Facebook and TikTok, ready for Premiere Pro.</p>
+  </div>
+  <form class="search" id="form">
+    <input id="url" placeholder="Paste a YouTube, Facebook or TikTok link" autocomplete="off" spellcheck="false" aria-label="Link">
+    <button class="btn primary big" id="go">Get</button>
+  </form>
+  <div class="saveto">
+    <span class="muted">Save to</span><span class="ell dir" id="dir"></span>
+    <button class="link" id="dchoose">Change…</button>
+    <button class="link" id="dopen">Open</button>
+    <button class="link hide" id="dreset">Use Downloads</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+
+  <div class="card hide" id="result">
+    <div class="media">
+      <img id="thumb" alt="">
+      <div style="min-width:0"><h2 id="rtitle"></h2><p class="muted" id="rmeta"></p>
+        <button class="link hide" id="whole" style="padding-left:0">Show the whole playlist</button></div>
+    </div>
+    <div class="list hide" id="entries"></div>
+    <div class="bar">
+      <div class="seg" id="kind"><button data-kind="video">Video</button><button data-kind="audio">Audio</button></div>
+      <select id="quality" aria-label="Quality"></select>
+      <button class="link hide" id="all">Select none</button>
+      <span class="grow"></span>
+      <button class="btn primary big" id="start">Download</button>
+    </div>
+  </div>
+
+  <div id="queue" class="hide">
+    <div class="head"><h3>Downloads</h3><span>
+      <button class="link red hide" id="stop">Stop all</button>
+      <button class="link" id="clear">Clear finished</button></span></div>
+    <div class="card" id="items"></div>
+  </div>
+
+  <div class="card tool">
+    <div class="grow"><div style="font-weight:600">Premiere can’t open a file?</div>
+      <div class="muted">Make an H.264 copy of videos you already have.</div></div>
+    <button class="btn" id="convert">Convert file…</button>
+  </div>
+</section>
+
+<section id="history">
+  <div class="hero"><h1>History</h1><p class="sub">Stored only on this computer.</p></div>
+  <div class="head"><span></span><button class="link red" id="wipe">Clear history</button></div>
+  <div class="card" id="records"></div>
+</section>
+
+<section id="settings">
+  <div class="hero"><h1>Settings</h1><p class="sub">Saved automatically.</p></div>
+  <div class="card set">
+    <div class="row"><span>Appearance</span><div class="seg" id="theme">
+      <button data-theme-v="light">Light</button><button data-theme-v="dark">Dark</button><button data-theme-v="system">Auto</button></div></div>
+    <div class="row"><span>Save to</span><span class="muted ell path" id="folder"></span>
+      <button class="btn" id="choose">Choose…</button><button class="btn" id="openf">Open</button></div>
+    <div class="row"><span>Default video quality</span><select id="dvq" aria-label="Default video quality"></select></div>
+    <div class="row"><span>Default audio quality</span><select id="daq" aria-label="Default audio quality"></select></div>
+    <div class="row"><span>Keep history</span><input type="checkbox" class="switch" id="keep" aria-label="Keep history"></div>
+  </div>
+  <div class="card set">
+    <div class="row"><span>Version <span id="version"></span><div class="muted" id="update"></div></span>
+      <button class="btn" id="check">Check for updates</button></div>
+    <div class="row"><span>Follow KAUSHAN</span><button class="btn" id="fb">Facebook</button></div>
+  </div>
+  <footer>K Downloader · by KAUSHAN<br>Download only content you have the right to use.</footer>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const api = () => window.pywebview.api;
+let boot, settings, found = null, kind = 'video', seenHistory = -1;
+const dark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+function say(text, error){ $('msg').textContent = text || ''; $('msg').classList.toggle('error', !!error); }
+function mark(box, attr, value){ box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === value)); }
+function fill(select, list, chosen){
+  select.replaceChildren(...list.map(p => { const o = el('option', '', p.label); o.value = p.id; return o; }));
+  if(list.some(p => p.id === chosen)) select.value = chosen;
+}
+function applyTheme(){
+  const t = settings.theme === 'system' ? (dark.matches ? 'dark' : 'light') : settings.theme;
+  document.documentElement.dataset.theme = t;
+}
+function setKind(k){
+  kind = k; mark($('kind'), 'kind', k);
+  fill($('quality'), boot.presets[k], k === 'audio' ? settings.default_audio_quality : settings.default_video_quality);
+}
+function showSettings(){
+  applyTheme(); mark($('theme'), 'themeV', settings.theme);
+  $('folder').textContent = $('folder').title = settings.download_dir;
+  const parts = settings.download_dir.split(/[\\/]/).filter(Boolean);
+  $('dir').textContent = settings.is_default_dir ? 'Downloads' : parts[parts.length - 1] || settings.download_dir;
+  $('dir').title = settings.download_dir;
+  $('dreset').classList.toggle('hide', settings.is_default_dir);
+  fill($('dvq'), boot.presets.video, settings.default_video_quality);
+  fill($('daq'), boot.presets.audio, settings.default_audio_quality);
+  $('keep').checked = settings.keep_history;
+}
+async function save(changes){ settings = await api().save_settings(changes); showSettings(); setKind(kind); }
+
+// ---- lookup and download
+async function lookup(whole){
+  const text = $('url').value.trim();
+  if(!text) return say('Paste a link first.', true);
+  $('go').disabled = true; $('go').textContent = 'Reading…'; say(''); $('result').classList.add('hide');
+  try{
+    const r = await api().lookup(text, !!whole);
+    if(r.error) return say(r.error, true);
+    found = r;
+    const list = r.kind === 'playlist';
+    $('thumb').src = r.thumbnail || ''; $('thumb').classList.toggle('hide', !r.thumbnail);
+    $('rtitle').textContent = r.title;
+    $('rmeta').textContent = [list ? r.entries.length + ' videos' : '', r.duration, r.uploader].filter(Boolean).join('  ·  ');
+    $('whole').classList.toggle('hide', !r.has_list);
+    $('entries').classList.toggle('hide', !list); $('all').classList.toggle('hide', !list);
+    $('entries').replaceChildren(...(list ? r.entries : []).map(e => {
+      const row = el('label', 'pick'), box = el('input'); box.type = 'checkbox'; box.checked = true;
+      row.append(box, el('span', 'grow ell', e.title), el('span', 'muted', e.duration));
+      return row;
+    }));
+    if(list && r.unavailable) say(r.unavailable + ' private or deleted videos were left out.');
+    $('result').classList.remove('hide'); count();
+  } finally { $('go').disabled = false; $('go').textContent = 'Get'; }
+}
+const boxes = () => [...$('entries').querySelectorAll('input')];
+function count(){
+  if(!found) return;
+  if(found.kind !== 'playlist'){ $('start').textContent = 'Download'; $('start').disabled = false; return; }
+  const n = boxes().filter(b => b.checked).length;
+  $('start').textContent = 'Download ' + n; $('start').disabled = !n;
+  $('all').textContent = n === boxes().length ? 'Select none' : 'Select all';
+}
+async function start(){
+  const picks = found.kind === 'playlist' ? boxes().map((b, i) => b.checked ? i : -1).filter(i => i >= 0) : [0];
+  const r = await api().download(found.token, picks, $('quality').value);
+  if(r.error) return say(r.error, true);
+  say(r.added ? '' : 'Already in the queue.');
+  if(r.added){ $('result').classList.add('hide'); $('url').value = ''; found = null; }
+  refresh();
+}
+
+// ---- queue and history
+function row(item, actions, progress){
+  const r = el('div', 'row ' + item.status.split(' ')[0]), info = el('div', 'info');
+  info.append(el('div', 'title ell', item.title), el('div', 'detail', item.detail));
+  info.lastChild.title = item.detail;
+  if(progress != null){ const t = el('div', 'track'), i = el('i'); i.style.width = Math.round(progress * 100) + '%'; t.append(i); info.append(t); }
+  r.append(el('span', 'dot'), info, ...actions);
+  return r;
+}
+function action(text, fn, cls){ const b = el('button', 'link ' + (cls || ''), text); b.onclick = fn; return b; }
+let lastQueue = '';
+async function refresh(){
+  const s = await api().state();
+  const sig = JSON.stringify(s.items);
+  if(sig !== lastQueue){
+    lastQueue = sig;
+    $('queue').classList.toggle('hide', !s.items.length);
+    $('stop').classList.toggle('hide', !s.busy);
+    $('clear').classList.toggle('hide', s.total === s.waiting);
+    $('items').replaceChildren(...s.items.map(i => {
+      const active = i.status === 'Downloading' || i.status === 'Processing';
+      const acts = [];
+      if(active || i.status === 'Queued') acts.push(action('Cancel', () => api().cancel(i.id).then(refresh)));
+      else if(i.status === 'Failed' || i.status === 'Cancelled') acts.push(action('Retry', () => api().retry(i.id).then(refresh)));
+      else acts.push(action('Show', () => api().reveal(i.id)));
+      return row(i, acts, active ? i.progress : null);
+    }));
+  }
+  showUpdate(s.update);
+  if(s.history_version !== seenHistory){ seenHistory = s.history_version; loadHistory(); }
+  return s.busy;
+}
+function showUpdate(u){
+  if(!u.phase) return;
+  $('install').disabled = u.phase !== 'failed';
+  $('install').textContent = u.phase === 'working' ? Math.round(u.progress * 100) + '%' : u.phase === 'restarting' ? 'Restarting…' : 'Try again';
+  $('bnote').textContent = u.message || 'K Downloader will restart by itself.';
+}
+async function checkUpdates(quiet){
+  const r = await api().check_updates();
+  if(!quiet) $('update').textContent = r.message;
+  if(r.status !== 'available') return;
+  $('update').textContent = r.message;
+  $('btitle').textContent = 'Version ' + r.latest + ' is available';
+  $('bnote').textContent = r.can_install ? 'Updates in place. No reinstall needed.' : 'Open the download page to get it.';
+  $('install').textContent = r.can_install ? 'Update now' : 'Download';
+  $('install').onclick = r.can_install
+    ? async () => { const x = await api().install_update(); if(x.error) $('bnote').textContent = x.error; refresh(); }
+    : () => api().open_link('releases');
+  $('banner').classList.remove('hide');
+}
+async function loadHistory(){
+  const list = await api().history();
+  $('wipe').classList.toggle('hide', !list.length);
+  $('records').replaceChildren(...(list.length ? list.map(h => row(h, [
+    action('Show', () => api().reveal(h.id)),
+    action('Remove', () => api().remove_history(h.id).then(refresh), 'red')
+  ])) : [el('div', 'empty', 'Nothing here yet.')]));
+}
+async function poll(){
+  let busy = false;
+  try{ busy = await refresh(); }catch(e){}
+  setTimeout(poll, busy ? 400 : 1500);
+}
+
+// ---- wiring
+async function init(){
+  boot = await api().boot(); settings = boot.settings;
+  $('version').textContent = boot.version;
+  showSettings(); setKind(settings.default_kind);
+  if(!boot.ffmpeg) say('FFmpeg wasn’t found, so conversion to MP3 and Premiere formats is unavailable.', true);
+  poll();
+  checkUpdates(true).catch(() => {});
+}
+$('tabs').onclick = e => { const t = e.target.dataset.tab; if(!t) return;
+  mark($('tabs'), 'tab', t); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo(0, 0); };
+$('form').onsubmit = e => { e.preventDefault(); lookup(false); };
+$('url').addEventListener('paste', () => setTimeout(() => lookup(false), 0));
+$('whole').onclick = () => lookup(true);
+$('entries').onchange = count;
+$('all').onclick = () => { const on = boxes().some(b => !b.checked); boxes().forEach(b => b.checked = on); count(); };
+$('kind').onclick = e => { if(e.target.dataset.kind) setKind(e.target.dataset.kind); };
+$('start').onclick = start;
+$('stop').onclick = () => api().stop_all().then(refresh);
+$('clear').onclick = () => api().clear_finished().then(refresh);
+$('convert').onclick = async () => { const r = await api().convert_files(); if(r.error) say(r.error, true); refresh(); };
+let armed;
+$('wipe').onclick = () => {
+  if(armed){ clearTimeout(armed); armed = null; $('wipe').textContent = 'Clear history'; return api().clear_history().then(refresh); }
+  $('wipe').textContent = 'Click again to clear (files are kept)';
+  armed = setTimeout(() => { armed = null; $('wipe').textContent = 'Clear history'; }, 4000);
+};
+$('theme').onclick = e => { if(e.target.dataset.themeV) save({theme: e.target.dataset.themeV}); };
+$('choose').onclick = async () => { const s = await api().choose_folder(); if(s){ settings = s; showSettings(); } };
+$('openf').onclick = () => api().open_folder();
+$('dvq').onchange = () => save({default_video_quality: $('dvq').value});
+$('daq').onchange = () => save({default_audio_quality: $('daq').value});
+$('keep').onchange = () => save({keep_history: $('keep').checked});
+$('check').onclick = async () => { $('check').disabled = true; $('update').textContent = 'Checking…';
+  await checkUpdates(false); $('check').disabled = false; };
+$('dchoose').onclick = () => $('choose').onclick();
+$('dopen').onclick = () => api().open_folder();
+$('dreset').onclick = async () => { settings = await api().default_folder(); showSettings(); };
+$('fb').onclick = $('follow').onclick = () => api().open_link('facebook');
+dark.addEventListener('change', () => settings && applyTheme());
+window.addEventListener('pywebviewready', init);
+</script>
+</body>
+</html>

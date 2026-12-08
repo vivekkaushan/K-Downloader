@@ -45,8 +45,7 @@ def check_playlist_url(raw: str) -> UrlCheck:
         playlist_id = (parse_qs(parsed.query).get("list") or [""])[0]
         if not playlist_id:
             return UrlCheck(False, result.url,
-                            "This link has no playlist in it. Use a playlist link (it contains "
-                            "'list='), or use the Single Video Downloader for one video.")
+                            "This link has no playlist in it. A playlist link contains 'list='.")
         if playlist_id in ("WL", "LL"):
             return UrlCheck(False, result.url,
                             "Watch Later and Liked videos are private lists that need your login, "
@@ -67,6 +66,6 @@ def check_video_url(raw: str) -> UrlCheck:
         if not has_video:
             if query.get("list"):
                 return UrlCheck(False, result.url,
-                                "This is a playlist link. Use the Playlist Downloader page for it.")
+                                "This is a playlist link.")
             return UrlCheck(False, result.url, "This link doesn't point to a single video.")
     return result

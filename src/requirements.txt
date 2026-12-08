@@ -1,4 +1,4 @@
-yt-dlp[default]>=2025.1.15
-customtkinter>=5.2.2
+yt-dlp[default,curl-cffi]>=2025.1.15
+pywebview>=5.0
 Pillow>=10.0.0
 imageio-ffmpeg>=0.5.1

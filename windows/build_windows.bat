@@ -24,12 +24,11 @@ py -m PyInstaller --noconfirm --clean --windowed ^
   --paths src ^
   --add-data "assets\k_downloader_logo.png;." ^
   --add-data "assets\k_downloader.ico;." ^
-  --collect-all customtkinter ^
+  --add-data "src\kdownloader\web;web" ^
+  --collect-all webview ^
   --collect-all imageio_ffmpeg ^
   --collect-all yt_dlp ^
-  --hidden-import tkinter ^
-  --hidden-import tkinter.filedialog ^
-  --hidden-import tkinter.messagebox ^
+  --collect-all curl_cffi ^
   src\playlist_downloader.py
 
 if errorlevel 1 (
