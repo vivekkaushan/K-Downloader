@@ -28,6 +28,7 @@ The app isn't code-signed (that needs paid developer accounts), so your system w
 - Instagram photos, reels and multi-photo posts (public posts only)
 - Pinterest video, photo and GIF pins
 - Save any video's thumbnail as a picture
+- Remove hidden file info (tags, XMP, Content Credentials, EXIF) from your own videos and photos, making a clean copy
 - Playlists, download queue and history
 - Choose any save folder (Downloads by default)
 - Convert videos Premiere can't open

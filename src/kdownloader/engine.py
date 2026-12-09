@@ -29,7 +29,7 @@ import yt_dlp
 from yt_dlp.postprocessor.metadataparser import MetadataParserPP
 from yt_dlp.utils import DownloadCancelled
 
-from . import formats, premiere, system, urls
+from . import cleaner, formats, premiere, system, urls
 from .constants import MIN_FREE_BYTES
 from .errors import FriendlyError, classify_error
 
@@ -559,6 +559,9 @@ class DownloadManager:
         if item.source == "convert":
             self._convert_file(item)
             return
+        if item.source == "clean":
+            self._clean_file(item)
+            return
         preset = formats.get_preset(item.preset_id)
         kind = preset.kind
         if kind == formats.IMAGE:
@@ -661,6 +664,19 @@ class DownloadManager:
         except (premiere.ConversionError, OSError):
             self._finish_locked(item, Status.FAILED, friendly=FriendlyError(
                 "convert", "The conversion failed. Check the file and the free space in its folder."))
+            return
+        self._finish_locked(item, Status.COMPLETED, filepath=path)
+
+    def _clean_file(self, item: DownloadItem) -> None:
+        """A file the user picked: write a metadata-free copy next to it."""
+        try:
+            path = cleaner.clean(self.ffmpeg_path, item.url, self._item_cancel.is_set)
+        except cleaner.CleanCancelled:
+            self._finish_locked(item, Status.CANCELLED)
+            return
+        except (cleaner.CleanError, OSError):
+            self._finish_locked(item, Status.FAILED, friendly=FriendlyError(
+                "convert", "Couldn't clean that file. Check the file and the free space in its folder."))
             return
         self._finish_locked(item, Status.COMPLETED, filepath=path)
 

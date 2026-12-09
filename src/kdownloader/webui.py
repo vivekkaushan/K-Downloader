@@ -174,6 +174,18 @@ class Api:
         accepted, _ = self._manager.enqueue(items)
         return {"added": len(accepted)}
 
+    # -- metadata cleaner ------------------------------------------------------
+
+    def clean_files(self) -> dict:
+        picked = self._dialog("OPEN", allow_multiple=True,
+                              file_types=("Videos and photos (*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.jpg;*.jpeg;*.png;*.webp)",))
+        from . import cleaner
+        paths = [p for p in (picked or []) if cleaner.kind_of(p)]
+        items = [DownloadItem(video_id="", title=os.path.basename(p), url=p, preset_id="best_video",
+                              dest_dir=os.path.dirname(p), source="clean") for p in paths]
+        accepted, _ = self._manager.enqueue(items)
+        return {"added": len(accepted)}
+
     # -- queue -------------------------------------------------------------------
 
     def state(self) -> dict:
@@ -193,6 +205,8 @@ class Api:
         detail = formats.get_preset(item.preset_id).label
         if item.source == "convert":
             detail = "Premiere conversion"
+        elif item.source == "clean":
+            detail = "Metadata removed"
         if item.status == Status.DOWNLOADING:
             bits = [f"{int(item.progress * 100)}%"]
             if item.speed:
@@ -241,6 +255,8 @@ class Api:
             label = formats.get_preset(r["preset"]).label if r.get("preset") else ""
             if r.get("source") == "convert":
                 label = "Premiere conversion"
+            elif r.get("source") == "clean":
+                label = "Metadata removed"
             if r.get("status") == "Failed":
                 detail = r.get("error") or "Failed"
             else:

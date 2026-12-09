@@ -145,6 +145,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
       <div class="muted">Make an H.264 copy of videos you already have.</div></div>
     <button class="btn" id="convert">Convert file…</button>
   </div>
+
+  <div class="card tool">
+    <div class="grow"><div style="font-weight:600">Remove hidden file info</div>
+      <div class="muted">Makes a clean copy of a video or photo without its hidden tags (AI info, Content Credentials, camera data). It can’t remove invisible watermarks.</div></div>
+    <button class="btn" id="clean">Clean file…</button>
+  </div>
 </section>
 
 <section id="history">
@@ -345,6 +351,7 @@ $('kind').onclick = e => { if(e.target.dataset.kind) setKind(e.target.dataset.ki
 $('start').onclick = start;
 $('stop').onclick = () => api().stop_all().then(refresh);
 $('clear').onclick = () => api().clear_finished().then(refresh);
+$('clean').onclick = async () => { const r = await api().clean_files(); if(r.error) say(r.error, true); refresh(); };
 $('convert').onclick = async () => { const r = await api().convert_files(); if(r.error) say(r.error, true); refresh(); };
 let armed;
 $('wipe').onclick = () => {
