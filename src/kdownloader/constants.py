@@ -4,7 +4,6 @@ APP_NAME = "EdyBuddy"
 PUBLISHER = "KAUSHAN"
 __version__ = "3.7.0"
 
-FEEDBACK_EMAIL = "vivekkaushan@gmail.com"
 FACEBOOK_URL = "https://www.facebook.com/KaushanOfficial"
 FACEBOOK_DISPLAY = "facebook.com/KaushanOfficial"
 REPO_URL = "https://github.com/vivekkaushan/K-Downloader"

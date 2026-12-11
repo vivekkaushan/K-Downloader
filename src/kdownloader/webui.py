@@ -12,7 +12,6 @@ import logging
 import os
 import sys
 import threading
-import urllib.parse
 import uuid
 import webbrowser
 from pathlib import Path
@@ -20,7 +19,7 @@ from typing import Optional
 
 from . import formats, installer, paths, separate, system, updates, urls
 from .config import SettingsStore, sanitize
-from .constants import APP_NAME, FACEBOOK_URL, FEEDBACK_EMAIL, MIN_FREE_BYTES, RELEASES_URL, __version__
+from .constants import APP_NAME, FACEBOOK_URL, MIN_FREE_BYTES, RELEASES_URL, __version__
 from .engine import (DownloadItem, DownloadManager, FetchError, Status, fetch_playlist,
                      fetch_post, fetch_thumbnail, fetch_video, new_item, summarize)
 from .history import HistoryStore
@@ -70,7 +69,7 @@ class Api:
             return [{"id": p.id, "label": p.label} for p in formats.presets_for(kind, bool(self._ffmpeg))
                     if not p.split or separate.available()]
         return {"version": __version__, "ffmpeg": bool(self._ffmpeg),
-                "split": bool(self._ffmpeg) and separate.available(), "feedback_email": FEEDBACK_EMAIL, "settings": self._settings_dict(),
+                "split": bool(self._ffmpeg) and separate.available(), "settings": self._settings_dict(),
                 "presets": {"video": presets(formats.VIDEO), "audio": presets(formats.AUDIO)}}
 
     def _settings_dict(self) -> dict:
@@ -326,25 +325,10 @@ class Api:
             self._window.confirm_close = False
             self._window.destroy()
 
-    def send_feedback(self, stars: int = 0, text: str = "") -> bool:
-        """Opens the user's email app with a ready message; nothing is sent by this app."""
-        webbrowser.open(feedback_mailto(stars, text))
-        return True
-
     def open_link(self, name: str) -> None:
         url = {"facebook": FACEBOOK_URL, "releases": RELEASES_URL}.get(name)
         if url:
             webbrowser.open(url)
-
-
-def feedback_mailto(stars, text) -> str:
-    try:
-        stars = max(0, min(5, int(stars)))
-    except (TypeError, ValueError):
-        stars = 0
-    body = f"Rating: {stars}/5\n\n{str(text or '').strip()[:1500]}\n\n--\n{APP_NAME} {__version__} ({sys.platform})"
-    query = urllib.parse.urlencode({"subject": f"{APP_NAME} feedback", "body": body}, quote_via=urllib.parse.quote)
-    return f"mailto:{FEEDBACK_EMAIL}?{query}"
 
 
 def run() -> None:

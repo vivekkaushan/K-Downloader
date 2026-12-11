@@ -85,11 +85,6 @@ select{appearance:none;-webkit-appearance:none;border:0;border-radius:980px;back
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
 .switch:checked{background:#34c759}.switch:checked::after{transform:translateX(17px)}
 footer{text-align:center;color:var(--muted);font-size:12px;margin:28px auto 0;max-width:520px}
-.fb textarea{flex:1;min-height:130px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;outline:0;user-select:text;-webkit-user-select:text}
-.fb textarea:focus{border-color:var(--blue)}
-.stars{display:inline-flex;gap:2px}
-.stars button{border:0;background:none;font-size:26px;line-height:1;color:var(--fill2);cursor:pointer;padding:0 2px}
-.stars button.on{color:#ff9f0a}
 @media (max-width:640px){.media img{width:112px;height:63px}h1{font-size:32px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -98,7 +93,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:28px auto 0;ma
 <nav><div class="seg" id="tabs">
   <button data-tab="download" class="on">Download</button>
   <button data-tab="history">History</button>
-  <button data-tab="feedback">Feedback</button>
   <button data-tab="settings">Settings</button>
 </div><button class="btn follow" id="follow" title="facebook.com/KaushanOfficial">Follow KAUSHAN</button></nav>
 <main>
@@ -171,18 +165,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:28px auto 0;ma
   <div class="hero"><h1>History</h1><p class="sub">Stored only on this computer.</p></div>
   <div class="head"><span></span><button class="link red" id="wipe">Clear history</button></div>
   <div class="card" id="records"></div>
-</section>
-
-<section id="feedback">
-  <div class="hero"><h1>Feedback</h1><p class="sub">Tell me what you like and what to fix.</p></div>
-  <div class="card fb">
-    <div class="row"><span>Your rating</span><div class="stars" id="stars" role="radiogroup" aria-label="Rating">
-      <button data-star="1" aria-label="1 star">★</button><button data-star="2" aria-label="2 stars">★</button><button data-star="3" aria-label="3 stars">★</button><button data-star="4" aria-label="4 stars">★</button><button data-star="5" aria-label="5 stars">★</button></div></div>
-    <div class="row"><textarea id="fbtext" maxlength="1500" placeholder="Write a comment, a review or an idea…" aria-label="Comment"></textarea></div>
-    <div class="row"><span class="muted grow">Opens your email app with the message ready. Nothing is sent until you press Send there.</span>
-      <button class="btn primary" id="fbsend">Send feedback</button></div>
-  </div>
-  <p class="msg" id="fbmsg"></p>
 </section>
 
 <section id="settings">
@@ -367,15 +349,6 @@ async function init(){
   poll();
   checkUpdates(true).catch(() => {});
 }
-let stars = 0;
-$('stars').onclick = e => { const n = +e.target.dataset.star; if(!n) return; stars = n;
-  $('stars').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.star <= n)); };
-$('fbsend').onclick = async () => {
-  const text = $('fbtext').value.trim();
-  if(!stars && !text){ $('fbmsg').textContent = 'Pick a rating or write a comment first.'; return; }
-  await api().send_feedback(stars, text);
-  $('fbmsg').textContent = 'Your email app should open now. If it does not, write to ' + boot.feedback_email + '.';
-};
 $('tabs').onclick = e => { const t = e.target.dataset.tab; if(!t) return;
   mark($('tabs'), 'tab', t); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo(0, 0); };
 $('form').onsubmit = e => { e.preventDefault(); lookup(false); };
