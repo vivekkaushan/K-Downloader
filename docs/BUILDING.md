@@ -1,4 +1,4 @@
-# Building K Downloader
+# Building EdyBuddy
 
 ## With GitHub Actions (recommended)
 `.github/workflows/main.yml` runs on push to `main`, on tags `v*`, and manually.

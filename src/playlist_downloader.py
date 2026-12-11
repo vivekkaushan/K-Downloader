@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""K Downloader launcher (KAUSHAN). The application lives in the ``kdownloader`` package."""
+"""EdyBuddy launcher (KAUSHAN). The application lives in the ``kdownloader`` package."""
 
 import os
 import sys

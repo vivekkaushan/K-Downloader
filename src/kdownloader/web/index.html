@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval'">
-<title>K Downloader</title>
+<title>EdyBuddy</title>
 <style>
 :root{
   --bg:#f5f5f7; --card:#fff; --text:#1d1d1f; --muted:#6e6e73; --line:rgba(0,0,0,.08);
@@ -84,7 +84,12 @@ select{appearance:none;-webkit-appearance:none;border:0;border-radius:980px;back
 .switch{appearance:none;-webkit-appearance:none;width:42px;height:25px;border-radius:25px;background:var(--fill2);position:relative;cursor:pointer;transition:background .2s}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:21px;height:21px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
 .switch:checked{background:#34c759}.switch:checked::after{transform:translateX(17px)}
-footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:28px auto 0;max-width:520px}
+.fb textarea{flex:1;min-height:130px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;outline:0;user-select:text;-webkit-user-select:text}
+.fb textarea:focus{border-color:var(--blue)}
+.stars{display:inline-flex;gap:2px}
+.stars button{border:0;background:none;font-size:26px;line-height:1;color:var(--fill2);cursor:pointer;padding:0 2px}
+.stars button.on{color:#ff9f0a}
 @media (max-width:640px){.media img{width:112px;height:63px}h1{font-size:32px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -93,6 +98,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
 <nav><div class="seg" id="tabs">
   <button data-tab="download" class="on">Download</button>
   <button data-tab="history">History</button>
+  <button data-tab="feedback">Feedback</button>
   <button data-tab="settings">Settings</button>
 </div><button class="btn follow" id="follow" title="facebook.com/KaushanOfficial">Follow KAUSHAN</button></nav>
 <main>
@@ -167,6 +173,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
   <div class="card" id="records"></div>
 </section>
 
+<section id="feedback">
+  <div class="hero"><h1>Feedback</h1><p class="sub">Tell me what you like and what to fix.</p></div>
+  <div class="card fb">
+    <div class="row"><span>Your rating</span><div class="stars" id="stars" role="radiogroup" aria-label="Rating">
+      <button data-star="1" aria-label="1 star">★</button><button data-star="2" aria-label="2 stars">★</button><button data-star="3" aria-label="3 stars">★</button><button data-star="4" aria-label="4 stars">★</button><button data-star="5" aria-label="5 stars">★</button></div></div>
+    <div class="row"><textarea id="fbtext" maxlength="1500" placeholder="Write a comment, a review or an idea…" aria-label="Comment"></textarea></div>
+    <div class="row"><span class="muted grow">Opens your email app with the message ready. Nothing is sent until you press Send there.</span>
+      <button class="btn primary" id="fbsend">Send feedback</button></div>
+  </div>
+  <p class="msg" id="fbmsg"></p>
+</section>
+
 <section id="settings">
   <div class="hero"><h1>Settings</h1><p class="sub">Saved automatically.</p></div>
   <div class="card set">
@@ -183,8 +201,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
       <button class="btn" id="check">Check for updates</button></div>
     <div class="row"><span>Follow KAUSHAN</span><button class="btn" id="fb">Facebook</button></div>
   </div>
-  <footer>K Downloader · by KAUSHAN<br>Download only content you have the right to use.</footer>
-</section>
+  </section>
+<footer>EdyBuddy · by KAUSHAN<br>Download videos and music from YouTube, Instagram, Pinterest, Facebook and TikTok, make files Premiere Pro can open, clean hidden file info, and split songs into vocals and music. All on your own computer.<br>Download only content you have the right to use.</footer>
 </main>
 
 <script>
@@ -310,7 +328,7 @@ function showUpdate(u){
   if(!u.phase) return;
   $('install').disabled = u.phase !== 'failed';
   $('install').textContent = u.phase === 'working' ? Math.round(u.progress * 100) + '%' : u.phase === 'restarting' ? 'Restarting…' : 'Try again';
-  $('bnote').textContent = u.message || 'K Downloader will restart by itself.';
+  $('bnote').textContent = u.message || 'EdyBuddy will restart by itself.';
 }
 async function checkUpdates(quiet){
   const r = await api().check_updates();
@@ -349,6 +367,15 @@ async function init(){
   poll();
   checkUpdates(true).catch(() => {});
 }
+let stars = 0;
+$('stars').onclick = e => { const n = +e.target.dataset.star; if(!n) return; stars = n;
+  $('stars').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.star <= n)); };
+$('fbsend').onclick = async () => {
+  const text = $('fbtext').value.trim();
+  if(!stars && !text){ $('fbmsg').textContent = 'Pick a rating or write a comment first.'; return; }
+  await api().send_feedback(stars, text);
+  $('fbmsg').textContent = 'Your email app should open now. If it does not, write to ' + boot.feedback_email + '.';
+};
 $('tabs').onclick = e => { const t = e.target.dataset.tab; if(!t) return;
   mark($('tabs'), 'tab', t); document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === t)); scrollTo(0, 0); };
 $('form').onsubmit = e => { e.preventDefault(); lookup(false); };

@@ -70,7 +70,7 @@ def prepare_folder(folder: str | Path, min_free: int) -> Tuple[bool, str]:
         with tempfile.NamedTemporaryFile(dir=str(folder), prefix=".kd_write_test_", delete=True):
             pass
     except OSError:
-        return False, "K Downloader can't write to that folder. Choose a different download folder."
+        return False, "EdyBuddy can't write to that folder. Choose a different download folder."
     free = free_space(folder)
     if free is not None and free < min_free:
         mb = free // (1024 * 1024)

@@ -1,4 +1,4 @@
-"""K Downloader by KAUSHAN."""
+"""EdyBuddy by KAUSHAN."""
 
 from .constants import APP_NAME, PUBLISHER, __version__
 

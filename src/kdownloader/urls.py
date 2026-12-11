@@ -67,7 +67,7 @@ def _check_pinterest(parsed, result: UrlCheck) -> UrlCheck:
 def _check_instagram(parsed, result: UrlCheck) -> UrlCheck:
     parts = [p for p in parsed.path.split("/") if p]
     if parts[:1] == ["stories"]:
-        return UrlCheck(False, result.url, "Instagram stories need a login, which K Downloader doesn't use.")
+        return UrlCheck(False, result.url, "Instagram stories need a login, which EdyBuddy doesn't use.")
     if parts[:1] == ["share"] or any(p in ("p", "reel", "reels", "tv") for p in parts[:-1]):
         return result
     return UrlCheck(False, result.url, "Paste the link to one Instagram post or reel, not a profile.")
@@ -90,7 +90,7 @@ def check_playlist_url(raw: str) -> UrlCheck:
         if playlist_id in ("WL", "LL"):
             return UrlCheck(False, result.url,
                             "Watch Later and Liked videos are private lists that need your login, "
-                            "which K Downloader doesn't use. Open a public or unlisted playlist instead.")
+                            "which EdyBuddy doesn't use. Open a public or unlisted playlist instead.")
     return result
 
 

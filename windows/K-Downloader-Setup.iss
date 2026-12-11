@@ -1,16 +1,16 @@
-#define MyAppName "K Downloader"
+#define MyAppName "EdyBuddy"
 #ifndef MyAppVersion
   #define MyAppVersion "3.2.0"
 #endif
 #define MyAppPublisher "KAUSHAN"
-#define MyAppExeName "K Downloader.exe"
+#define MyAppExeName "EdyBuddy.exe"
 
 [Setup]
 AppId={{BFC6D18C-2E6D-4E9B-8B9E-2C7C5A3F9D21}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
-DefaultDirName={autopf}\K Downloader
+DefaultDirName={autopf}\EdyBuddy
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\release\windows
@@ -32,7 +32,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 [Files]
-Source: "..\dist\K Downloader\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\dist\EdyBuddy\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+Type: files; Name: "{app}\K Downloader.exe"
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

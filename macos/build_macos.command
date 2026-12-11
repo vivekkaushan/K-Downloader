@@ -4,7 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 echo "=========================================="
-echo " K Downloader - macOS"
+echo " EdyBuddy - macOS"
 echo "=========================================="
 
 if ! command -v python3 >/dev/null 2>&1; then
@@ -38,7 +38,7 @@ rm -rf build dist release/macos
 mkdir -p release/macos
 
 python3 -m PyInstaller --noconfirm --clean --windowed \
-  --name "K Downloader" \
+  --name "EdyBuddy" \
   --icon "assets/k_downloader.icns" \
   --paths src \
   --osx-bundle-identifier com.kaushan.kdownloader \
@@ -51,7 +51,7 @@ python3 -m PyInstaller --noconfirm --clean --windowed \
   --collect-all curl_cffi \
   src/playlist_downloader.py
 
-APP="dist/K Downloader.app"
+APP="dist/EdyBuddy.app"
 
 # Optional Developer ID signing. Set APPLE_SIGNING_IDENTITY to use it.
 if [[ -n "${APPLE_SIGNING_IDENTITY:-}" ]]; then
@@ -68,7 +68,7 @@ DMG="release/macos/K-Downloader-macOS-${LABEL}.dmg"
 mkdir -p build/dmg_root
 cp -R "$APP" build/dmg_root/
 ln -s /Applications build/dmg_root/Applications
-hdiutil create -volname "K Downloader" \
+hdiutil create -volname "EdyBuddy" \
   -srcfolder build/dmg_root -ov -format UDZO "$DMG"
 
 echo

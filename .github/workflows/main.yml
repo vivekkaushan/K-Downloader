@@ -1,4 +1,4 @@
-name: Build K Downloader installers
+name: Build EdyBuddy installers
 
 on:
   workflow_dispatch:
@@ -74,7 +74,7 @@ jobs:
         shell: pwsh
         run: |
           python -m PyInstaller --noconfirm --clean --windowed `
-            --name "K Downloader" `
+            --name "EdyBuddy" `
             --icon "assets\k_downloader.ico" `
             --paths src `
             --add-data "assets\k_downloader_logo.png;." `
@@ -87,12 +87,12 @@ jobs:
             --collect-all onnxruntime `
             src\playlist_downloader.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path "dist\K Downloader\K Downloader.exe")) { throw "PyInstaller did not produce dist\K Downloader\K Downloader.exe" }
+          if (-not (Test-Path "dist\EdyBuddy\EdyBuddy.exe")) { throw "PyInstaller did not produce dist\EdyBuddy\EdyBuddy.exe" }
 
       - name: Self-test the packaged app
         shell: pwsh
         run: |
-          $p = Start-Process "dist\K Downloader\K Downloader.exe" -ArgumentList "--self-test" -Wait -PassThru
+          $p = Start-Process "dist\EdyBuddy\EdyBuddy.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "Packaged app self-test failed with $($p.ExitCode)" }
 
       - name: Install Inno Setup
@@ -199,7 +199,7 @@ jobs:
         shell: bash
         run: |
           python3 -m PyInstaller --noconfirm --clean --windowed \
-            --name "K Downloader" \
+            --name "EdyBuddy" \
             --icon "assets/k_downloader.icns" \
             --paths src \
             --osx-bundle-identifier com.kaushan.kdownloader \
@@ -211,30 +211,30 @@ jobs:
             --collect-all curl_cffi \
             --collect-all onnxruntime \
             src/playlist_downloader.py
-          test -d "dist/K Downloader.app" || { echo "PyInstaller did not produce dist/K Downloader.app"; exit 1; }
+          test -d "dist/EdyBuddy.app" || { echo "PyInstaller did not produce dist/EdyBuddy.app"; exit 1; }
 
       - name: Set version, sign (ad-hoc) and self-test
         shell: bash
         run: |
-          APP="dist/K Downloader.app"
+          APP="dist/EdyBuddy.app"
           VERSION=$(sed -n 's/^Version: //p' VERSION.txt | tr -d '\r')
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
           codesign --force --deep --sign - "$APP"
-          "$APP/Contents/MacOS/K Downloader" --self-test
+          "$APP/Contents/MacOS/EdyBuddy" --self-test
 
       - name: Build update package
         shell: bash
         run: |
           mkdir -p release/macos
-          ditto -c -k --keepParent "dist/K Downloader.app" "release/macos/K-Downloader-macOS-${{ matrix.label }}.zip"
+          ditto -c -k --keepParent "dist/EdyBuddy.app" "release/macos/K-Downloader-macOS-${{ matrix.label }}.zip"
 
       - name: Build DMG
         shell: bash
         run: |
           mkdir -p release/macos build/dmg_root
-          cp -R "dist/K Downloader.app" build/dmg_root/
+          cp -R "dist/EdyBuddy.app" build/dmg_root/
           ln -s /Applications build/dmg_root/Applications
-          hdiutil create -volname "K Downloader" \
+          hdiutil create -volname "EdyBuddy" \
             -srcfolder build/dmg_root -ov -format UDZO \
             "release/macos/K-Downloader-macOS-${{ matrix.label }}.dmg"
           test -f "release/macos/K-Downloader-macOS-${{ matrix.label }}.dmg"
@@ -275,5 +275,5 @@ jobs:
           fi
           ls -l release-files
           gh release create "v$VERSION" release-files/* --target "$GITHUB_SHA" --latest \
-            --title "K Downloader $VERSION" \
+            --title "EdyBuddy $VERSION" \
             --notes "Windows: run the Setup.exe. Mac: open the .dmg and drag to Applications. The .zip files are used by in-app updates. Builds are unsigned: see the README for the first-launch warning."

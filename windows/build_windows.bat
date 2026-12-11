@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0\.."
 echo ==========================================
-echo  K Downloader - Windows
+echo  EdyBuddy - Windows
 echo ==========================================
 
 where py >nul 2>nul
@@ -19,7 +19,7 @@ if exist build rmdir /s /q build
 if exist dist rmdir /s /q dist
 
 py -m PyInstaller --noconfirm --clean --windowed ^
-  --name "K Downloader" ^
+  --name "EdyBuddy" ^
   --icon "assets\k_downloader.ico" ^
   --paths src ^
   --add-data "assets\k_downloader_logo.png;." ^
@@ -40,7 +40,7 @@ if errorlevel 1 (
 
 echo.
 echo Build complete:
-echo dist\K Downloader\
+echo dist\EdyBuddy\
 echo.
 echo To create a user-friendly Setup.exe:
 echo 1. Install Inno Setup from https://jrsoftware.org/isinfo.php

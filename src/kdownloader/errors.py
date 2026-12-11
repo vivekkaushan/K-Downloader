@@ -37,11 +37,11 @@ _RULES = (
      "downloaded. If the post is public, wait a few minutes and try again."),
     ("private", False, ("private video", "private playlist", "this playlist is private",
                         "playlist does not exist", "playlist is private"),
-     "This video or playlist is private. K Downloader can't access private content."),
+     "This video or playlist is private. EdyBuddy can't access private content."),
     ("login", False, ("sign in to confirm", "confirm your age", "age-restricted", "age restricted",
                       "members-only", "members only", "join this channel", "requires payment",
                       "login required", "sign in to view"),
-     "This content needs a sign-in, membership or payment. K Downloader doesn't bypass access "
+     "This content needs a sign-in, membership or payment. EdyBuddy doesn't bypass access "
      "controls, so it can't be downloaded."),
     ("drm", False, ("drm protected", "drm-protected", "protected by drm"),
      "This video is protected by DRM and can't be downloaded."),
@@ -59,12 +59,12 @@ _RULES = (
      "That link isn't supported or doesn't contain a downloadable video."),
     ("ffmpeg", False, ("ffmpeg is not installed", "ffprobe and ffmpeg not found",
                        "ffmpeg not found", "avconv"),
-     "FFmpeg is missing, so this format can't be converted. Reinstall K Downloader or pick "
+     "FFmpeg is missing, so this format can't be converted. Reinstall EdyBuddy or pick "
      "'Best available'."),
     ("disk_full", False, ("no space left", "errno 28", "not enough space", "disk full"),
      "The drive is full. Free some space or choose another folder."),
     ("permission", False, ("permission denied", "errno 13", "read-only file system", "access is denied"),
-     "K Downloader can't write to that folder. Choose a different download folder."),
+     "EdyBuddy can't write to that folder. Choose a different download folder."),
     ("rate_limit", True, ("429", "too many requests", "rate limit"),
      "Too many requests right now. Wait a minute and retry."),
     ("network", True, ("timed out", "timeout", "temporary failure", "connection reset",

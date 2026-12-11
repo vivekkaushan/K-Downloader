@@ -49,7 +49,7 @@ def can_install() -> bool:
 
 def download(url: str, digest: str, folder: Path, progress: Callable[[float], None]) -> Path:
     if not url.startswith(REPO_URL + "/releases/download/"):
-        raise UpdateError("The update link isn't from the K Downloader project.")
+        raise UpdateError("The update link isn't from the EdyBuddy project.")
     if not digest.startswith("sha256:"):
         raise UpdateError("The update can't be verified, so it wasn't installed.")
     target = folder / url.rsplit("/", 1)[-1]
@@ -94,7 +94,7 @@ def _prepare_mac(package: Path, folder: Path, app: Path) -> None:
         new_app = next(unpacked.glob("*.app"))
         with open(new_app / "Contents" / "Info.plist", "rb") as fh:
             if plistlib.load(fh).get("CFBundleIdentifier") != BUNDLE_ID:
-                raise UpdateError("The update doesn't look like K Downloader.")
+                raise UpdateError("The update doesn't look like EdyBuddy.")
         subprocess.run(["codesign", "--verify", "--deep", str(new_app)], check=True)
     except (subprocess.CalledProcessError, StopIteration, OSError) as exc:
         raise UpdateError("The update package couldn't be opened.") from exc
@@ -105,7 +105,7 @@ def _prepare_mac(package: Path, folder: Path, app: Path) -> None:
 def install(url: str, digest: str, progress: Callable[[float], None] = lambda f: None) -> None:
     """Download and stage the update. The caller must quit the app right after."""
     if not can_install():
-        raise UpdateError("Move K Downloader to the Applications folder, then try the update again.")
+        raise UpdateError("Move EdyBuddy to the Applications folder, then try the update again.")
     folder = Path(tempfile.mkdtemp(prefix="kd-update-"))
     package = download(url, digest, folder, progress)
     if sys.platform == "darwin":

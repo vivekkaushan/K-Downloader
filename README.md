@@ -1,4 +1,4 @@
-# K Downloader
+# EdyBuddy
 
 Download YouTube, Instagram, Pinterest, Facebook and TikTok videos that open straight in Adobe Premiere Pro. By **KAUSHAN**.
 

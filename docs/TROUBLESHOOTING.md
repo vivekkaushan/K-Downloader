@@ -6,7 +6,7 @@
 
 **"That doesn't look like a YouTube playlist link."** Use a link containing `list=`.
 
-**Video unavailable, private or region-restricted.** K Downloader does not bypass access controls. Only public videos you may access can be downloaded.
+**Video unavailable, private or region-restricted.** EdyBuddy does not bypass access controls. Only public videos you may access can be downloaded.
 
 **Downloads fail with a network message.** The app retries automatically; use **Retry failed** once your connection is back. Partial files resume.
 
