@@ -2,7 +2,7 @@
 
 APP_NAME = "K Downloader"
 PUBLISHER = "KAUSHAN"
-__version__ = "3.5.0"
+__version__ = "3.6.0"
 
 FACEBOOK_URL = "https://www.facebook.com/KaushanOfficial"
 FACEBOOK_DISPLAY = "facebook.com/KaushanOfficial"

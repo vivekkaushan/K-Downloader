@@ -84,6 +84,7 @@ jobs:
             --collect-all imageio_ffmpeg `
             --collect-all yt_dlp `
             --collect-all curl_cffi `
+            --collect-all onnxruntime `
             src\playlist_downloader.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "dist\K Downloader\K Downloader.exe")) { throw "PyInstaller did not produce dist\K Downloader\K Downloader.exe" }
@@ -208,6 +209,7 @@ jobs:
             --collect-all imageio_ffmpeg \
             --collect-all yt_dlp \
             --collect-all curl_cffi \
+            --collect-all onnxruntime \
             src/playlist_downloader.py
           test -d "dist/K Downloader.app" || { echo "PyInstaller did not produce dist/K Downloader.app"; exit 1; }
 

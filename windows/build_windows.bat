@@ -29,6 +29,7 @@ py -m PyInstaller --noconfirm --clean --windowed ^
   --collect-all imageio_ffmpeg ^
   --collect-all yt_dlp ^
   --collect-all curl_cffi ^
+  --collect-all onnxruntime ^
   src\playlist_downloader.py
 
 if errorlevel 1 (

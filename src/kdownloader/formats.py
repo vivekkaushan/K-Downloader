@@ -19,6 +19,7 @@ class FormatPreset:
     mp3_bitrate: Optional[int] = None
     needs_ffmpeg: bool = False
     codec: str = ""             # audio output format
+    split: str = ""             # "wav" / "mp3": also separate vocals and music
 
 
 VIDEO_PRESETS = (
@@ -35,6 +36,8 @@ AUDIO_PRESETS = (
     FormatPreset("mp3_320", "MP3 320 kbps", AUDIO, mp3_bitrate=320, needs_ffmpeg=True, codec="mp3"),
     FormatPreset("wav", "WAV (uncompressed)", AUDIO, needs_ffmpeg=True, codec="wav"),
     FormatPreset("best_audio", "Best available audio", AUDIO, codec="m4a"),
+    FormatPreset("split_wav", "Vocals + music (WAV)", AUDIO, needs_ffmpeg=True, split="wav"),
+    FormatPreset("split_mp3", "Vocals + music (MP3 320)", AUDIO, needs_ffmpeg=True, split="mp3"),
 )
 
 # Pictures: an Instagram photo, or the cover image of a video.

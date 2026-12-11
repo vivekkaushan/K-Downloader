@@ -17,7 +17,7 @@ import webbrowser
 from pathlib import Path
 from typing import Optional
 
-from . import formats, installer, paths, system, updates, urls
+from . import formats, installer, paths, separate, system, updates, urls
 from .config import SettingsStore, sanitize
 from .constants import APP_NAME, FACEBOOK_URL, MIN_FREE_BYTES, RELEASES_URL, __version__
 from .engine import (DownloadItem, DownloadManager, FetchError, Status, fetch_playlist,
@@ -66,8 +66,10 @@ class Api:
 
     def boot(self) -> dict:
         def presets(kind):
-            return [{"id": p.id, "label": p.label} for p in formats.presets_for(kind, bool(self._ffmpeg))]
-        return {"version": __version__, "ffmpeg": bool(self._ffmpeg), "settings": self._settings_dict(),
+            return [{"id": p.id, "label": p.label} for p in formats.presets_for(kind, bool(self._ffmpeg))
+                    if not p.split or separate.available()]
+        return {"version": __version__, "ffmpeg": bool(self._ffmpeg),
+                "split": bool(self._ffmpeg) and separate.available(), "settings": self._settings_dict(),
                 "presets": {"video": presets(formats.VIDEO), "audio": presets(formats.AUDIO)}}
 
     def _settings_dict(self) -> dict:
@@ -171,6 +173,20 @@ class Api:
     def _convert_paths(self, paths: list) -> dict:
         items = [DownloadItem(video_id="", title=os.path.basename(p), url=p, preset_id="best_video",
                               dest_dir=os.path.dirname(p), source="convert") for p in paths]
+        accepted, _ = self._manager.enqueue(items)
+        return {"added": len(accepted)}
+
+    # -- vocals and music ------------------------------------------------------
+
+    def split_files(self, preset_id: str = "split_wav") -> dict:
+        if not (self._ffmpeg and separate.available()):
+            return {"error": "Splitting audio isn't available in this copy of the app."}
+        if not formats.get_preset(preset_id).split:
+            preset_id = "split_wav"
+        picked = self._dialog("OPEN", allow_multiple=True,
+                              file_types=("Audio and video (*.mp3;*.wav;*.m4a;*.aac;*.flac;*.ogg;*.opus;*.mp4;*.mov;*.m4v;*.mkv;*.webm)",))
+        items = [DownloadItem(video_id="", title=os.path.basename(p), url=p, preset_id=preset_id,
+                              dest_dir=os.path.dirname(p), source="split") for p in (picked or [])]
         accepted, _ = self._manager.enqueue(items)
         return {"added": len(accepted)}
 

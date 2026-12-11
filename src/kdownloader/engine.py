@@ -27,9 +27,9 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 import yt_dlp
 from yt_dlp.postprocessor.metadataparser import MetadataParserPP
-from yt_dlp.utils import DownloadCancelled
+from yt_dlp.utils import DownloadCancelled, sanitize_filename
 
-from . import cleaner, formats, premiere, system, urls
+from . import cleaner, formats, premiere, separate, system, urls
 from .constants import MIN_FREE_BYTES
 from .errors import FriendlyError, classify_error
 
@@ -562,14 +562,22 @@ class DownloadManager:
         if item.source == "clean":
             self._clean_file(item)
             return
+        if item.source == "split":
+            self._split_picked(item)
+            return
         preset = formats.get_preset(item.preset_id)
         kind = preset.kind
+        if preset.split:
+            stems = separate.stem_files(item.dest_dir, self._stem_base(item), preset.split)
+            if all(p.exists() for p in stems):
+                self._finish_locked(item, Status.SKIPPED, filepath=str(stems[0]))
+                return
         if kind == formats.IMAGE:
             saved = system.find_image(item.dest_dir, item.video_id, preset.id == "thumbnail")
             if saved:
                 self._finish_locked(item, Status.SKIPPED, filepath=saved)
                 return
-        found = [] if kind == formats.IMAGE else system.find_all_existing(item.dest_dir, item.video_id, kind)
+        found = [] if kind == formats.IMAGE or preset.split else system.find_all_existing(item.dest_dir, item.video_id, kind)
         if kind == formats.AUDIO and preset.codec:
             found = [p for p in found if p.lower().endswith("." + preset.codec)]
         if found:
@@ -580,6 +588,8 @@ class DownloadManager:
             try:
                 if kind == formats.IMAGE:
                     path = self._download_image(item)
+                elif preset.split:
+                    path = self._download_and_split(item, preset)
                 else:
                     path = self._download_once(item)
                 if kind == formats.VIDEO:
@@ -587,9 +597,13 @@ class DownloadManager:
                 self._finish_locked(item, Status.COMPLETED, filepath=path)
                 return
             except Exception as exc:
-                if self._item_cancel.is_set() or isinstance(exc, (Cancelled, premiere.ConversionCancelled)):
+                if self._item_cancel.is_set() or isinstance(exc, (Cancelled, premiere.ConversionCancelled,
+                                                                  separate.SeparateCancelled)):
                     system.cleanup_partials(item.dest_dir, item.video_id)
                     self._finish_locked(item, Status.CANCELLED)
+                    return
+                if isinstance(exc, separate.SeparateError):
+                    self._finish_locked(item, Status.FAILED, friendly=FriendlyError("split", str(exc)))
                     return
                 friendly = classify_error(exc)
                 if friendly.retryable and attempt < len(self._retry_delays):
@@ -666,6 +680,56 @@ class DownloadManager:
                 "convert", "The conversion failed. Check the file and the free space in its folder."))
             return
         self._finish_locked(item, Status.COMPLETED, filepath=path)
+
+    @staticmethod
+    def _stem_base(item: DownloadItem) -> str:
+        title = sanitize_filename(item.title or "") or "Audio"
+        return f"{title[:150]} [{item.video_id}]" if item.video_id else title[:150]
+
+    def _split_progress(self, item: DownloadItem) -> Callable[[float, str], None]:
+        last = [0.0]
+
+        def report(fraction: float, note: str) -> None:
+            now = time.monotonic()
+            if now - last[0] >= self.PROGRESS_INTERVAL or fraction >= 1.0:
+                last[0] = now
+                self._update(item, status=Status.PROCESSING, progress=min(fraction, 0.99), speed=None,
+                             eta=None, note=note)
+
+        return report
+
+    def _download_and_split(self, item: DownloadItem, preset: formats.FormatPreset) -> str:
+        """Get the song (or reuse the one already in the folder), then split it into two files."""
+        existing = system.find_all_existing(item.dest_dir, item.video_id, formats.AUDIO)
+        source = existing[0] if existing else self._download_once(item)
+        vocals, _music = separate.split_file(self.ffmpeg_path, source, item.dest_dir, self._stem_base(item),
+                                             preset.split, self._split_progress(item), self._item_cancel.is_set)
+        if not existing:        # the temporary download is no longer needed
+            try:
+                os.remove(source)
+            except OSError:
+                pass
+        return vocals
+
+    def _split_picked(self, item: DownloadItem) -> None:
+        """A file the user picked: write vocals and music files next to it."""
+        preset = formats.get_preset(item.preset_id)
+        base = os.path.splitext(os.path.basename(item.url))[0]
+        try:
+            vocals, _music = separate.split_file(self.ffmpeg_path, item.url, item.dest_dir, base,
+                                                 preset.split or "wav", self._split_progress(item),
+                                                 self._item_cancel.is_set)
+        except separate.SeparateCancelled:
+            self._finish_locked(item, Status.CANCELLED)
+            return
+        except separate.SeparateError as exc:
+            self._finish_locked(item, Status.FAILED, friendly=FriendlyError("split", str(exc)))
+            return
+        except OSError:
+            self._finish_locked(item, Status.FAILED, friendly=FriendlyError(
+                "split", "The audio couldn't be separated. Check the file and the free space in its folder."))
+            return
+        self._finish_locked(item, Status.COMPLETED, filepath=vocals)
 
     def _clean_file(self, item: DownloadItem) -> None:
         """A file the user picked: write a metadata-free copy next to it."""

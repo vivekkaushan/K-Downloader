@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import sys
 
 
@@ -14,10 +15,23 @@ def self_test() -> int:
     import webview  # noqa: F401
     import yt_dlp  # noqa: F401
 
-    from . import system, webui
+    from . import separate, system, webui
     ffmpeg = system.find_ffmpeg()
     if not ffmpeg or not webui.page_path().is_file():
         return 2
+    if not separate.available():   # onnxruntime + numpy, for "Split a song"
+        return 4
+    sample = os.environ.get("KDOWNLOADER_SPLIT_TEST")      # optional deeper check: really split this file
+    if sample:
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            try:
+                vocals, music = separate.split_file(ffmpeg, sample, folder, "test", "wav", lambda f, m: None)
+            except separate.SeparateError as exc:
+                print(exc, file=sys.stderr)
+                return 5
+            if not (os.path.getsize(vocals) > 1000 and os.path.getsize(music) > 1000):
+                return 6
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     encoders = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, creationflags=flags)
     return 0 if b"libx264" in encoders.stdout else 3

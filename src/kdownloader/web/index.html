@@ -77,6 +77,7 @@ select{appearance:none;-webkit-appearance:none;border:0;border-radius:980px;back
 .track i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .4s ease}
 .empty{padding:28px;text-align:center;color:var(--muted)}
 .tool{display:flex;gap:14px;align-items:center;padding:16px 18px;margin-top:24px}
+.tool[hidden]{display:none}
 .set .row{min-height:56px}
 .set .row>span:first-child{flex:1}
 .path{max-width:320px;direction:rtl;text-align:left;unicode-bidi:plaintext}
@@ -150,6 +151,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
     <div class="grow"><div style="font-weight:600">Remove hidden file info</div>
       <div class="muted">Makes a clean copy of a video or photo without its hidden tags (AI info, Content Credentials, camera data). It can’t remove invisible watermarks.</div></div>
     <button class="btn" id="clean">Clean file…</button>
+  </div>
+
+  <div class="card tool" id="splitcard" hidden>
+    <div class="grow"><div style="font-weight:600">Split a song</div>
+      <div class="muted">Separates the vocals and the music into two files, on your computer. The first time, it downloads a 166 MB add-on.</div></div>
+    <select id="splitfmt" aria-label="Format"><option value="split_wav">WAV</option><option value="split_mp3">MP3</option></select>
+    <button class="btn" id="split">Split song…</button>
   </div>
 </section>
 
@@ -335,6 +343,7 @@ async function poll(){
 async function init(){
   boot = await api().boot(); settings = boot.settings;
   $('version').textContent = boot.version;
+  $('splitcard').hidden = !boot.split;
   showSettings(); setKind(settings.default_kind);
   if(!boot.ffmpeg) say('FFmpeg wasn’t found, so conversion to MP3 and Premiere formats is unavailable.', true);
   poll();
@@ -351,6 +360,7 @@ $('kind').onclick = e => { if(e.target.dataset.kind) setKind(e.target.dataset.ki
 $('start').onclick = start;
 $('stop').onclick = () => api().stop_all().then(refresh);
 $('clear').onclick = () => api().clear_finished().then(refresh);
+$('split').onclick = async () => { const r = await api().split_files($('splitfmt').value); if(r.error) say(r.error, true); refresh(); };
 $('clean').onclick = async () => { const r = await api().clean_files(); if(r.error) say(r.error, true); refresh(); };
 $('convert').onclick = async () => { const r = await api().convert_files(); if(r.error) say(r.error, true); refresh(); };
 let armed;

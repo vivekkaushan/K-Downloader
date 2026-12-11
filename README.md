@@ -29,6 +29,7 @@ The app isn't code-signed (that needs paid developer accounts), so your system w
 - Pinterest video, photo and GIF pins
 - Save any video's thumbnail as a picture
 - Remove hidden file info (tags, XMP, Content Credentials, EXIF) from your own videos and photos, making a clean copy
+- Split a song into vocals and music (WAV or MP3), on your computer. The first use downloads a 166 MB model (HT-Demucs, MIT) once; your audio is never uploaded
 - Playlists, download queue and history
 - Choose any save folder (Downloads by default)
 - Convert videos Premiere can't open
